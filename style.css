@@ -368,11 +368,10 @@ html.arrive.haut.leve::before{transform:translateY(-101%)}
 .vague b{display:flex}
 .vague i{display:inline-block;animation:ondule 2.8s cubic-bezier(.45,0,.55,1) infinite alternate;animation-delay:calc(var(--i)*-.13s)}
 @keyframes ondule{from{transform:translateY(-.95em)}to{transform:translateY(.95em)}}
-/* all for one : les lettres se rassemblent, puis repartent */
-.rassemble{left:0;right:0;top:9%;text-align:center;color:#f1eee7;word-spacing:.15em}
-.rassemble b{display:inline-block}
-.rassemble i{display:inline-block;position:relative;animation:rassemble 9s cubic-bezier(.7,0,.2,1) infinite;animation-delay:var(--d)}
-@keyframes rassemble{0%,8%{translate:calc(var(--x)*1cqw - 50cqw) calc(var(--y)*1cqh - 9cqh);rotate:var(--r)}34%,76%{translate:0 0;rotate:0deg}100%{translate:calc(var(--x)*1cqw - 50cqw) calc(var(--y)*1cqh - 9cqh);rotate:var(--r)}}
+/* all for one : lettres droites et dispersées ; de temps en temps, l'une d'elles tremble */
+.rassemble{inset:0;color:#f1eee7}
+.rassemble i{position:absolute;translate:-50% -50%;animation:tremble var(--t) linear var(--d) infinite}
+@keyframes tremble{0%,89%,100%{transform:none}90.5%{transform:rotate(var(--r)) translateY(-.07em)}92%{transform:rotate(calc(var(--r)*-.8))}93.5%{transform:rotate(calc(var(--r)*.6)) translateY(.05em)}95%{transform:rotate(calc(var(--r)*-.4))}97%{transform:rotate(calc(var(--r)*.2))}}
 /* mes conseils : tapés un à un */
 .recette{left:0;right:0;top:90%;translate:0 -50%;text-align:center;color:#171615}
 .recette i{display:inline-block;width:.09em;height:1em;margin-left:.12em;vertical-align:-.14em;background:#ff2500;animation:clignote 1s steps(1) infinite}

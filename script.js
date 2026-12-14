@@ -244,18 +244,30 @@ new MutationObserver(() => majuscules(document.querySelector('.detail') || docum
   mot.textContent = ''; devoile.then(() => setTimeout(frappe, 500));
 })();
 
-/* titres superposés : le haut des noms entre d'un quart de leur hauteur sous la ligne du mot rouge */
+/* titres : 12 px entre le bas réel du mot rouge, boucles comprises, et le haut des noms */
 (() => {
   const g = document.createElement('canvas').getContext('2d');
   const marque = el => el.querySelector('.base') || el.insertBefore(Object.assign(document.createElement('i'), {className: 'base'}), el.firstChild);
+  /* le point le plus bas du mot, mesuré seulement au-dessus des noms : une boucle plus loin ne creuse pas l'écart */
+  const creux = (mot, police, large) => {
+    const c = document.createElement('canvas'), h = c.getContext('2d', {willReadFrequently: true});
+    const corps = parseFloat(police), marge = corps*.4;
+    h.font = police; c.width = Math.ceil(h.measureText(mot).width + marge*2); c.height = Math.ceil(corps*2);
+    h.font = police; h.fillText(mot, marge, corps);
+    const d = h.getImageData(0, 0, Math.min(c.width, Math.ceil(large + marge)), c.height).data, w = d.length/4/c.height;
+    for (let y = c.height - 1; y > corps; y--) for (let x = 0; x < w; x++) if (d[(y*w + x)*4 + 3] > 90) return y - corps;
+    return 0;
+  };
   const caler = t => {
     const fond = t.querySelector('.fond'), devant = t.querySelector('.devant');
     const a = marque(fond), b = marque(devant);
     if (!t.offsetParent && !t.getClientRects().length) return;
     const y = i => { let v = 0; for (let n = i; n && n !== t; n = n.offsetParent) v += n.offsetTop; return v; };
+    const f = getComputedStyle(fond); g.font = f.fontSize + ' ' + f.fontFamily;
+    const bas = creux(fond.textContent, g.font, devant.offsetWidth);
     const s = getComputedStyle(devant); g.font = s.fontWeight + ' ' + s.fontSize + ' ' + s.fontFamily;
     const cap = g.measureText('H').actualBoundingBoxAscent;
-    const ecart = y(a) + cap * .75 - y(b), marge = parseFloat(devant.style.marginTop) || 0;
+    const ecart = y(a) + bas + 12 + cap - y(b), marge = parseFloat(devant.style.marginTop) || 0;
     if (Math.abs(ecart) > .5) devant.style.marginTop = (marge + ecart) + 'px';
   };
   const suivi = new ResizeObserver(es => es.forEach(e => caler(e.target)));
