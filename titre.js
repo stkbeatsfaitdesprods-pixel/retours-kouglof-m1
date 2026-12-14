@@ -59,7 +59,7 @@
   const bezier = (x1, y1, x2, y2) => x => { if (x <= 0) return 0; if (x >= 1) return 1; let a = 0, b = 1, u = x;
     for (let i = 0; i < 22; i++) { u = (a + b)/2; const v = 3*u*(1-u)*(1-u)*x1 + 3*u*u*(1-u)*x2 + u*u*u; v < x ? a = u : b = u; }
     return 3*u*(1-u)*(1-u)*y1 + 3*u*u*(1-u)*y2 + u*u*u; };
-  const vol = bezier(.55, 0, .2, 1), file = bezier(.25, .35, .3, 1), trace = bezier(.3, 0, .2, 1), elanH = bezier(.45, 0, .55, 1), retour = bezier(.45, 0, .25, 1), entree = bezier(.4, .2, .2, 1);
+  const vol = bezier(.55, 0, .2, 1), file = bezier(.25, .35, .3, 1), trace = bezier(.3, 0, .2, 1), elanH = bezier(.4, 0, .6, 1), retour = bezier(.3, .1, .2, 1), entree = bezier(.4, .2, .2, 1);
   const doux = x => x < .5 ? 4*x*x*x : 1 - (-2*x + 2)**3/2;
   const rebond = x => x <= 0 ? 0 : x >= 1 ? 1 : 1 + 2.4*(x-1)**3 + 1.4*(x-1)**2;
   const hasard = i => { const x = Math.sin(i*127.1 + 3.7)*43758.5453; return x - Math.floor(x); };
@@ -123,7 +123,7 @@
   /* la matière bouillonne : les bords ne sont jamais tout à fait immobiles */
   const vit = (p, t, amp) => [p[0] + amp*(Math.sin(p[1]*.23 + t*3) + .4*Math.sin(p[0]*.41 - t*2.2)), p[1] + amp*(Math.sin(p[0]*.19 - t*2.7) + .4*Math.sin(p[1]*.37 + t*1.9))];
 
-  const TORD = .5, DESSINE = 1.75, ECLATE = 2.3, POSE = 4.6, FIN = 5.45;
+  const TORD = .5, DESSINE = 2.1, ECLATE = 2.1, POSE = 4.4, FIN = 5.25;
   /* la torsion d'élan : la forme tourne un peu dans le sens horaire, davantage sur les bords */
   const torsion = (p, k) => { const v = tournerV(p[0]-C[0], p[1]-C[1], .03*k); return [C[0] + v[0], C[1] + v[1]]; };   /* moins de 2° */
   /* la plume : de partout à la fois, les longs traits découpés en morceaux qui se rejoignent */
@@ -145,7 +145,7 @@
     const n = Math.max(2, Math.ceil((tete - queue)/1.3)), P = Array.from({length: n + 1}, (_, k) => point(route.pts, route.S, mix(queue, tete, k/n)));
     for (let k = 0; k < n; k++) {
       const s = mix(queue, tete, (k + .5)/n), libre = borne((envol - s)/5);        /* dans la traînée : grasse près de la tête, effilée derrière */
-      ligne([vit(P[k], t, amp), vit(P[k+1], t, amp)], w*mix(1, .45 + .95*(k + 1)/n, libre));
+      ligne([vit(P[k], t, amp), vit(P[k+1], t, amp)], w*mix(1, .25 + .9*(k + 1)/n, libre));
     }
     const q = vit(P[n], t, amp); if (x < 1) goutte(q[0], q[1], w*(.95 - .4*borne((x - .75)/.25)));
   }
@@ -169,7 +169,7 @@
     const calme = borne((t - (FIN - .9))/.8), amp = .32*(1 - calme);
     const pose = doux(borne((t - POSE + .15)/.6));
     m.globalAlpha = 1 - borne((pose - .5)*2);
-    const tord = elanH(borne((t - TORD)/(ECLATE + .08 - TORD)));
+    const tord = elanH(borne((t - TORD)/(ECLATE - TORD)));
     if (t < DESSINE) {
       m.save(); m.translate(C[0], C[1]); m.rotate(.03*tord); m.translate(-C[0], -C[1]);
       /* 1. le kouglof se dessine */
@@ -177,12 +177,12 @@
       const ne = borne((t - .04)/.34), reste = 1 - vol(borne((t - .46)/.42));
       goutte(C[0], C[1], 6.5*rebond(ne)*reste);
       /* … puis il se divise : chaque goutte file à sa place, traînée grasse derrière, et dessine */
-      for (const o of jets) goutteEnVol(o.route, o.envol, o.debut, 1.72 - o.debut - .48, .48, o.w*.9, t, amp);
+      for (const o of jets) goutteEnVol(o.route, o.envol, o.debut, DESSINE - .03 - o.debut - .8, .8, o.w*.74, t, amp);
       m.restore();
     } else {
       /* 2. il se tord dans le sens horaire et, sans s'arrêter, 3. éclate et se recompose en anti-horaire */
       paires.forEach(({a, b, d, h}, i) => {
-        const w01 = retour(borne((t - ECLATE - h*.12)/(POSE - ECLATE - .12))), envol = Math.sin(w01*Math.PI);
+        const w01 = retour(borne((t - ECLATE - h*.05)/(POSE - ECLATE - .05))), envol = Math.sin(w01*Math.PI);
         const P0 = a.p.map(p => torsion(p, tord)), c0 = P0[4], a0 = angle(c0), r0 = Math.hypot(c0[0]-C[0], c0[1]-C[1]);
         let elan = d - (a0 - a.a) + (a0 - a.a > Math.PI ? tau : a0 - a.a < -Math.PI ? -tau : 0);
         if (elan > 0) elan -= tau;
@@ -196,11 +196,11 @@
       });
     }
     /* les autres lettres s'écrivent : les gouttes entrent dans le champ pendant que le kouglof se désintègre */
-    for (const g of gouttes) goutteEnVol(g.route, g.envol, g.debut, POSE - .1 - g.debut, .5, EP, t, amp);
+    for (const g of gouttes) goutteEnVol(g.route, g.envol, g.debut, POSE - .45 - g.debut, .85, EP, t, amp);
     if (pose > 0) { m.globalAlpha = borne(pose*2); m.font = POLICE; glyphes.forEach(g => m.fillText(g.c, g.x, g.base)); }
     m.globalAlpha = 1;
     const plein = Math.sin(Math.PI*borne((t - ECLATE + .2)/(POSE - ECLATE + .2)))**2;   /* la matière s'épaissit puis s'affine, sans palier */
-    const lie = Math.sin(Math.PI*borne((t - .3)/1.5))**2*.22;
+    const lie = Math.sin(Math.PI*borne((t - .3)/2))**2*.08;
     rendre(mix(.7 + lie + .55*plein, .22, pose));
   }
   let avant, t = 0;
