@@ -104,8 +104,9 @@
   let decalage = 0, pire = 99;
   for (let k = 0; k < N; k++) { const m = Math.max(...depart.map((a, i) => -antihoraire(a.a, arrivee[(i + k) % N].a))); if (m < pire) { pire = m; decalage = k; } }
   const tournerV = (x, y, g) => [x*Math.cos(g) - y*Math.sin(g), x*Math.sin(g) + y*Math.cos(g)];
-  const paires = depart.map((a, i) => { const b = arrivee[(i + decalage) % N], d = antihoraire(a.a, b.a);
+  const paires = depart.map((a, i) => { const b = arrivee[(i + decalage) % N]; let d = antihoraire(a.a, b.a);
     const v = [a.p[0][0]-a.c[0], a.p[0][1]-a.c[1]], ecart = k => Math.hypot(v[0]-(b.p[k][0]-b.c[0]), v[1]-(b.p[k][1]-b.c[1]));
+    if (d > -.35) d -= 2*Math.PI;
     return {a, b: ecart(0) > ecart(8) ? {...b, p: [...b.p].reverse()} : b, d, h: hasard(i), h2: hasard(i + 99)}; });
   const boite = P => P.reduce((b, p) => [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])], [1e9, 1e9, -1e9, -1e9]);
   let lettres = traces.filter((o, i) => !pris(i)).map(o => ({traits: o.traits, b: boite(o.traits.flat())}));
@@ -123,9 +124,11 @@
   /* la matière bouillonne : les bords ne sont jamais tout à fait immobiles */
   const vit = (p, t, amp) => [p[0] + amp*(Math.sin(p[1]*.23 + t*3) + .4*Math.sin(p[0]*.41 - t*2.2)), p[1] + amp*(Math.sin(p[0]*.19 - t*2.7) + .4*Math.sin(p[1]*.37 + t*1.9))];
 
-  const TORD = .5, DESSINE = 2.1, ECLATE = 2.1, POSE = 4.4, FIN = 5.25;
+  const TORD = .4, ECLATE = 1.15, POSE = 3.5, FIN = 4.35;
+  /* un seul angle, continu : il monte dans le sens horaire puis repart dans l'autre sans jamais s'arrêter net */
+  const pivot = t => .032*elanH(borne((t - TORD)/.85)) - .15*elanH(borne((t - 1.02)/.85));
   /* la torsion d'élan : la forme tourne un peu dans le sens horaire, davantage sur les bords */
-  const torsion = (p, k) => { const v = tournerV(p[0]-C[0], p[1]-C[1], .03*k); return [C[0] + v[0], C[1] + v[1]]; };   /* moins de 2° */
+  const torsion = (p, k) => { const v = tournerV(p[0]-C[0], p[1]-C[1], k); return [C[0] + v[0], C[1] + v[1]]; };
   /* la plume : de partout à la fois, les longs traits découpés en morceaux qui se rejoignent */
   const tau = 2*Math.PI, angle = p => Math.atan2(p[1]-C[1], p[0]-C[0]);
   const plume = TITRE.k.flatMap((Q, i) => {
@@ -154,13 +157,13 @@
     const d0 = point(o.P, o.S, o.de), r = Math.hypot(d0[0]-C[0], d0[1]-C[1]), an = angle(d0);
     const c1 = [C[0] + Math.cos(an + 1.15)*r*.45, C[1] + Math.sin(an + 1.15)*r*.45], c2 = [C[0] + Math.cos(an + .55)*r*.95, C[1] + Math.sin(an + .55)*r*.95];
     const vole = chemin(courbe(C, c1, c2, d0, 24)), suite = Array.from({length: 25}, (_, k) => point(o.P, o.S, o.de + o.l*k/24));
-    return {route: chemin(vole.pts.concat(suite.slice(1))), envol: vole.l, w: o.w, debut: .42 + o.retard*.4};
+    return {route: chemin(vole.pts.concat(suite.slice(1))), envol: vole.l, w: o.w, debut: .2 + o.retard*.4};
   });
   /* les autres lettres : des gouttes partent du hors champ (haut et côtés), arrivent au début de chaque trait et le tracent */
   const gouttes = lettres.flatMap((o, i) => o.traits.map((Q, k) => {
     const d0 = Q[0], v = [Q[Math.min(3, Q.length-1)][0] - d0[0], Q[Math.min(3, Q.length-1)][1] - d0[1]], n = Math.hypot(v[0], v[1]) || 1;
     const vole = chemin(courbe(o.dep, o.ctrl, [d0[0] - v[0]/n*14, d0[1] - v[1]/n*14], d0, 60));
-    return {route: chemin(vole.pts.concat(Q.slice(1))), envol: vole.l, debut: ECLATE - .3 + o.retard + k*.07};
+    return {route: chemin(vole.pts.concat(Q.slice(1))), envol: vole.l, debut: ECLATE - .15 + o.retard + k*.07};
   }));
 
   function image(t) {
@@ -169,38 +172,33 @@
     const calme = borne((t - (FIN - .9))/.8), amp = .32*(1 - calme);
     const pose = doux(borne((t - POSE + .15)/.6));
     m.globalAlpha = 1 - borne((pose - .5)*2);
-    const tord = elanH(borne((t - TORD)/(ECLATE - TORD)));
-    if (t < DESSINE) {
-      m.save(); m.translate(C[0], C[1]); m.rotate(.03*tord); m.translate(-C[0], -C[1]);
-      /* 1. le kouglof se dessine */
-      /* un seul point naît au centre, avec un léger rebond… */
-      const ne = borne((t - .04)/.34), reste = 1 - vol(borne((t - .46)/.42));
-      goutte(C[0], C[1], 6.5*rebond(ne)*reste);
-      /* … puis il se divise : chaque goutte file à sa place, traînée grasse derrière, et dessine */
-      for (const o of jets) goutteEnVol(o.route, o.envol, o.debut, DESSINE - .03 - o.debut - .8, .8, o.w*.74, t, amp);
+    const tord = pivot(t);
+    /* 1. le kouglof se dessine : un point naît, se divise, chaque goutte file à sa place, traînée grasse derrière */
+    const relais = borne((t - ECLATE)/.55);                  /* le dessin passe la main à l'éclatement, sans coupure */
+    if (relais < 1) {
+      m.save(); m.translate(C[0], C[1]); m.rotate(tord); m.translate(-C[0], -C[1]);
+      goutte(C[0], C[1], 6.5*rebond(borne((t - .04)/.3))*(1 - vol(borne((t - .26)/.4))));
+      for (const o of jets) goutteEnVol(o.route, o.envol, o.debut, .9, .7, o.w*.74*(1 - doux(borne((relais - .25)/.75))), t, amp);
       m.restore();
-    } else {
-      /* 2. il se tord dans le sens horaire et, sans s'arrêter, 3. éclate et se recompose en anti-horaire */
-      paires.forEach(({a, b, d, h}, i) => {
-        const w01 = retour(borne((t - ECLATE - h*.05)/(POSE - ECLATE - .05))), envol = Math.sin(w01*Math.PI);
-        const P0 = a.p.map(p => torsion(p, tord)), c0 = P0[4], a0 = angle(c0), r0 = Math.hypot(c0[0]-C[0], c0[1]-C[1]);
-        let elan = d - (a0 - a.a) + (a0 - a.a > Math.PI ? tau : a0 - a.a < -Math.PI ? -tau : 0);
-        if (elan > 0) elan -= tau;
-        const ang = a0 + elan*w01, rad = mix(r0, b.r, w01) + envol*(2 + 9*h);
-        const px = C[0] + Math.cos(ang)*rad, py = C[1] + Math.sin(ang)*rad, court = 1 - .42*envol;
-        const P = P0.map((p, k) => {
-          const q = b.p[k];
-          return vit([px + mix(p[0]-c0[0], q[0]-b.c[0], w01)*court, py + mix(p[1]-c0[1], q[1]-b.c[1], w01)*court], t, amp);
-        });
-        ligne(P, mix(a.w, b.w, w01)*(1 + .35*envol));
-      });
     }
+    /* 2. pendant que les dernières gouttes arrivent, il éclate et se recompose en anti-horaire */
+    if (relais > 0) paires.forEach(({a, b, d, h}) => {
+      const w01 = retour(borne((t - ECLATE - h*.12)/(POSE - ECLATE - .12))), envol = Math.sin(w01*Math.PI);
+      const P0 = a.p.map(p => torsion(p, tord)), c0 = P0[4], a0 = angle(c0), r0 = Math.hypot(c0[0]-C[0], c0[1]-C[1]);
+      const ang = a0 + (d - tord)*w01, rad = mix(r0, b.r, w01) + envol*(2 + 9*h);
+      const px = C[0] + Math.cos(ang)*rad, py = C[1] + Math.sin(ang)*rad, court = 1 - .42*envol;
+      const P = P0.map((p, k) => {
+        const q = b.p[k];
+        return vit([px + mix(p[0]-c0[0], q[0]-b.c[0], w01)*court, py + mix(p[1]-c0[1], q[1]-b.c[1], w01)*court], t, amp);
+      });
+      ligne(P, mix(a.w, b.w, w01)*(1 + .35*envol)*doux(borne(relais*1.5)));
+    });
     /* les autres lettres s'écrivent : les gouttes entrent dans le champ pendant que le kouglof se désintègre */
     for (const g of gouttes) goutteEnVol(g.route, g.envol, g.debut, POSE - .45 - g.debut, .85, EP, t, amp);
     if (pose > 0) { m.globalAlpha = borne(pose*2); m.font = POLICE; glyphes.forEach(g => m.fillText(g.c, g.x, g.base)); }
     m.globalAlpha = 1;
     const plein = Math.sin(Math.PI*borne((t - ECLATE + .2)/(POSE - ECLATE + .2)))**2;   /* la matière s'épaissit puis s'affine, sans palier */
-    const lie = Math.sin(Math.PI*borne((t - .3)/2))**2*.08;
+    const lie = Math.sin(Math.PI*borne((t - .25)/1.5))**2*.08;
     rendre(mix(.7 + lie + .55*plein, .22, pose));
   }
   let avant, t = 0;

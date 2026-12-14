@@ -40,20 +40,43 @@
     gl.uniform1f(gl.getUniformLocation(p, 'f'), retourne ? 1 : 0); if (d) gl.uniform2f(gl.getUniformLocation(p, 'd'), d[0], d[1]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  function placer() {                        /* la toile se cale exactement sur le dessin du logo */
-    const boite = fixe.getBBox(), r = fixe.getBoundingClientRect(), L = lien.getBoundingClientRect(), vb = fixe.viewBox.baseVal;
-    const px = r.width/vb.width, u = boite.width*px/(x1 - x0);
-    Object.assign(toile.style, {left: r.left - L.left + (boite.x - vb.x)*px - marge*u + 'px', top: r.top - L.top + (boite.y - vb.y)*px - marge*u + 'px', width: vue.w*u + 'px', height: vue.h*u + 'px'});
-    const dpr = Math.min(3, devicePixelRatio || 1); toile.width = Math.round(vue.w*u*dpr); toile.height = Math.round(vue.h*u*dpr);
-  }
   /* les points */
   const centre = [(x0 + x1)/2, (y0 + y1)/2], large = x1 - x0, haute = y1 - y0;
   const points = segments.map((s, i) => ({i, seg: i, pos: [...s.p[4]], long: 1, hist: [], de: null, v: [0, 0],
-    f: [1.6 + 2.2*hasard(i), 1.3 + 2.4*hasard(i + 7), 3.1 + 2*hasard(i + 13), 2.7 + 2.2*hasard(i + 29)], q: [tau*hasard(i + 41), tau*hasard(i + 53), tau*hasard(i + 67), tau*hasard(i + 71)]}));
-  const errance = (o, t) => [centre[0] + large*(.46*Math.sin(o.f[0]*t + o.q[0]) + .18*Math.sin(o.f[2]*t + o.q[1])),
-                             centre[1] + haute*(.46*Math.sin(o.f[1]*t + o.q[2]) + .18*Math.sin(o.f[3]*t + o.q[3]))];
+    f: [.55 + .7*hasard(i), .45 + .8*hasard(i + 7), 1 + .7*hasard(i + 13), .9 + .7*hasard(i + 29)], q: [tau*hasard(i + 41), tau*hasard(i + 53), tau*hasard(i + 67), tau*hasard(i + 71)]}));
+  const errance = (o, t) => [centre[0] + large*(.3*Math.sin(o.f[0]*t + o.q[0]) + .08*Math.sin(o.f[2]*t + o.q[1])),
+                             centre[1] + haute*(.3*Math.sin(o.f[1]*t + o.q[2]) + .08*Math.sin(o.f[3]*t + o.q[3]))];
+  const bezier = (ax, ay, bx, by) => x => { if (x <= 0) return 0; if (x >= 1) return 1; let a = 0, b = 1, u = x;
+    for (let i = 0; i < 20; i++) { u = (a + b)/2; const v = 3*u*(1-u)*(1-u)*ax + 3*u*u*(1-u)*bx + u*u*u; v < x ? a = u : b = u; }
+    return 3*u*(1-u)*(1-u)*ay + 3*u*u*(1-u)*by + u*u*u; };
+  const vol = bezier(.55, 0, .2, 1), file = bezier(.25, .35, .3, 1);
+  const rebond = x => x <= 0 ? 0 : x >= 1 ? 1 : 1 + 2.4*(x-1)**3 + 1.4*(x-1)**2;
+  function chemin(pts) { const S = [0]; for (let k = 1; k < pts.length; k++) S.push(S[k-1] + Math.hypot(pts[k][0]-pts[k-1][0], pts[k][1]-pts[k-1][1])); return {pts, S, l: S[S.length-1]}; }
+  const jets = segments.map((s, i) => {
+    const d0 = s.p[0], r = Math.hypot(d0[0]-C[0], d0[1]-C[1]), an = Math.atan2(d0[1]-C[1], d0[0]-C[0]);
+    const c1 = [C[0] + Math.cos(an + 1.15)*r*.45, C[1] + Math.sin(an + 1.15)*r*.45], c2 = [C[0] + Math.cos(an + .55)*r*.95, C[1] + Math.sin(an + .55)*r*.95];
+    const vole = Array.from({length: 25}, (_, k) => { const u = k/24, v = 1 - u; return [0, 1].map(n => v*v*v*C[n] + 3*v*v*u*c1[n] + 3*v*u*u*c2[n] + u*u*u*d0[n]); });
+    const envol = chemin(vole).l;
+    return {route: chemin(vole.concat(s.p.slice(1))), envol, w: s.w, debut: .2 + .4*(.34*((((-Math.PI/2 - an) % tau) + tau) % tau)/tau + .1*hasard(i*7))};
+  });
+  const DUREE_APPARITION = .2 + .4*.44 + .9 + .72;
+  let naissance = null;                          /* temps écoulé dans l'apparition, ou null */
+  function dessinerApparition(a) {
+    const ne = 3.4*rebond(borne((a - .02)/.3))*(1 - vol(borne((a - .26)/.4)));
+    if (ne > .1) { m.beginPath(); m.arc(C[0], C[1], ne, 0, 7); m.fill(); }
+    for (const o of jets) {
+      const x = (a - o.debut)/.9; if (x <= 0) continue;
+      const tete = o.route.l*file(borne(x)), queue = Math.min(o.envol, o.route.l*file(borne(x - .7/.9)));
+      const n = Math.max(2, Math.ceil((tete - queue)/1.3)), P = Array.from({length: n + 1}, (_, k) => point(o.route.pts, o.route.S, mix(queue, tete, k/n)));
+      for (let k = 0; k < n; k++) {
+        const libre = borne((o.envol - mix(queue, tete, (k + .5)/n))/5);
+        m.lineWidth = o.w*mix(1, .2 + .85*(k + 1)/n, libre); m.beginPath(); m.moveTo(...P[k]); m.lineTo(...P[k+1]); m.stroke();
+      }
+      if (x < 1) { m.beginPath(); m.arc(...P[n], o.w*(.95 - .4*borne((x - .75)/.25)), 0, 7); m.fill(); }
+    }
+  }
   let survol = false, depuis = 0, horloge = 0, avant, tourne = false, ensuite = null, matiere = 0;
-  const DUREE_TRAINE = .34;
+  const DUREE_TRAINE = .55;
 
   function placer() {
     const boite = fixe.getBBox(), r = fixe.getBoundingClientRect(), L = lien.getBoundingClientRect(), vb = fixe.viewBox.baseVal;
@@ -64,7 +87,9 @@
   function image() {
     m.setTransform(E, 0, 0, E, -vue.x*E, -vue.y*E); m.clearRect(vue.x, vue.y, vue.w, vue.h);
     m.lineCap = m.lineJoin = 'round'; m.strokeStyle = m.fillStyle = '#000';
+    if (naissance !== null) dessinerApparition(naissance - .2);
     for (const o of points) {
+      if (naissance !== null && (naissance > .42 || !o.de)) continue;
       const s = segments[o.seg];
       /* la traînée : épaisse près du point, qui s'amincit avec l'âge */
       for (let k = 1; k < o.hist.length; k++) {
@@ -79,7 +104,8 @@
       if (o.long < .6) { m.beginPath(); m.arc(o.pos[0], o.pos[1], 2*(1 - o.long/.6)*matiere + 1.4, 0, 7); m.fill(); }
     }
     gl.bindTexture(gl.TEXTURE_2D, source); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, masque);
-    const sig = (.45 + .55*matiere)*E*2;
+    const gras = naissance === null ? matiere : Math.max(matiere, .5*Math.sin(Math.PI*borne(naissance/DUREE_APPARITION)));
+    const sig = (.45 + .55*gras)*E*2;
     passe(flou, source, cibles[0].f, masque.width, masque.height, false, [sig/masque.width, 0]);
     passe(flou, cibles[0].t, cibles[1].f, masque.width, masque.height, false, [0, sig/masque.height]);
     passe(seuil, cibles[1].t, null, toile.width, toile.height, true);
@@ -87,25 +113,23 @@
 
   function avancer(dt) {
     horloge += dt; depuis += dt;
+    if (naissance !== null) naissance += dt;
     matiere += ((survol ? 1 : 0) - matiere)*Math.min(1, dt*(survol ? 6 : 3.2));
-    let fini = !survol;
+    const fini = !survol && naissance !== null && naissance - .2 >= DUREE_APPARITION;
     for (const o of points) {
       const ancien = o.pos;
       if (survol) {
-        const u = doux(borne(depuis/.7)), c = errance(o, horloge);
+        const u = doux(borne(depuis/1.1)), c = errance(o, horloge);
         o.pos = [mix(o.de[0], c[0], u), mix(o.de[1], c[1], u)];
         o.long = o.long0*(1 - doux(borne(depuis/.3)));
-      } else {
-        const x = borne((depuis - o.retard)/.62), u = x*x*(3 - 2*x), v = 1 - u, cible = segments[o.seg].p[4];
-        const c1 = [o.de[0] + o.v0[0]*.14, o.de[1] + o.v0[1]*.14];      /* l'élan au moment du départ, figé */
-        o.pos = [v*v*v*o.de[0] + 3*v*v*u*c1[0] + 3*v*u*u*cible[0] + u*u*u*cible[0], v*v*v*o.de[1] + 3*v*v*u*c1[1] + 3*v*u*u*cible[1] + u*u*u*cible[1]];
-        o.long = doux(borne((depuis - o.retard - .48)/.42));
-        if (o.long < 1) fini = false;
+      } else if (o.de) {
+        const u = doux(borne(depuis/.4));
+        o.pos = [mix(o.de[0], C[0], u), mix(o.de[1], C[1], u)];
+        o.long = o.long0*(1 - u);
       }
       o.v = [(o.pos[0] - ancien[0])/dt, (o.pos[1] - ancien[1])/dt];
       o.hist.push([o.pos[0], o.pos[1], horloge]);
       while (o.hist.length && horloge - o.hist[0][2] > DUREE_TRAINE) o.hist.shift();
-      if (o.hist.length > 1 && !survol) fini = fini && Math.hypot(o.hist[0][0] - o.pos[0], o.hist[0][1] - o.pos[1]) < 1;
     }
     return fini;
   }
@@ -116,7 +140,7 @@
     image();
     if (ensuite && survol && depuis > .55) { const va = ensuite; ensuite = null; location.href = va; }
     if (!fini) return requestAnimationFrame(pas);
-    tourne = false; lien.classList.remove('vivant');
+    tourne = false; naissance = null; lien.classList.remove('vivant');
   }
   function lancer() {
     if (tourne) return;
@@ -126,23 +150,25 @@
   function entrer() {
     if (survol) return;
     lancer(); survol = true; depuis = 0;
+    if (naissance !== null) {                     /* repris en pleine apparition : chaque point part de là où en est sa goutte */
+      const a = naissance - .2;
+      points.forEach((o, i) => { const g = jets[i], x = borne((a - g.debut)/.9); o.seg = o.i; o.pos = x > 0 ? point(g.route.pts, g.route.S, g.route.l*file(x)) : [...C]; o.long = x >= 1 ? 1 : 0; o.hist = []; });
+      naissance = null;
+    }
     points.forEach(o => { o.de = [...o.pos]; o.long0 = o.long; });
   }
   function sortir() {
     if (!survol) return;
-    survol = false; depuis = 0; ensuite = null;
-    /* chaque trait est repris par le point libre le plus proche, pas forcément celui d'où il venait */
-    const libres = new Set(points);
-    segments.map((s, i) => i).sort((a, b) => hasard(a + horloge) - hasard(b + horloge)).forEach(i => {
-      let mieux, d = 1e9; for (const o of libres) { const e = Math.hypot(o.pos[0] - segments[i].p[4][0], o.pos[1] - segments[i].p[4][1]); if (e < d) { d = e; mieux = o; } }
-      libres.delete(mieux); mieux.seg = i; mieux.de = [...mieux.pos]; mieux.retard = hasard(i + 3)*.18; mieux.v0 = [...mieux.v]; mieux.long = 0;
-    });
+    survol = false; depuis = 0; ensuite = null; naissance = 0;
+    points.forEach(o => { o.de = [...o.pos]; o.long0 = o.long; });
   }
-  function reposer() { survol = false; tourne = false; ensuite = null; matiere = 0; points.forEach(o => { o.seg = o.i; o.pos = [...segments[o.i].p[4]]; o.long = 1; o.hist = []; }); lien.classList.remove('vivant'); }
+  function reposer() { survol = false; tourne = false; ensuite = null; matiere = 0; naissance = null; points.forEach(o => { o.seg = o.i; o.pos = [...segments[o.i].p[4]]; o.long = 1; o.hist = []; o.de = null; }); lien.classList.remove('vivant'); }
+  /* à l'arrivée sur une page, l'icône naît comme le grand titre */
+  function apparaitre() { reposer(); lancer(); naissance = .2; }
   lien.addEventListener('pointerenter', entrer);
   lien.addEventListener('pointerleave', sortir);
   lien.addEventListener('focus', entrer); lien.addEventListener('blur', sortir);
   lien.addEventListener('click', ev => { if ((survol && depuis > .55) || ev.metaKey || ev.ctrlKey || ev.shiftKey) return; ev.preventDefault(); entrer(); ensuite = lien.href; });
-  addEventListener('pageshow', reposer);
+  addEventListener('pageshow', apparaitre);
   window.rejouerLogo = (quoi, secondes) => { if (quoi === 'entrer') { reposer(); entrer(); } if (quoi === 'sortir') sortir(); for (let t = 0; t < secondes; t += 1/60) avancer(1/60); image(); return toile; };
 })();

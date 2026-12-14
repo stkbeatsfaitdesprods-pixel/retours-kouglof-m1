@@ -321,3 +321,15 @@ h2.rv,h3.rv,h2 .rv,h3 .rv{filter:none!important}
 .poster.p-duo .centre{left:50%;top:50%;height:70%;width:auto;rotate:none}
 .poster.p-conseils .centre{left:50%;top:50%;height:86%;width:auto;rotate:none}
 @media(max-width:860px){.poster.p-duo .centre,.poster.p-conseils .centre{height:auto;width:90%}.poster.p-duo .globe{height:auto;width:92%}}
+/* solo queue : la phrase fait le tour du kouglof */
+.poster .anneau{position:absolute;left:50%;top:50%;translate:-50% -50%;height:94%;aspect-ratio:1;fill:#171615;font:600 4.3px "Instrument Sans",sans-serif;animation:tour-anneau 45s linear infinite}
+@keyframes tour-anneau{to{rotate:-360deg}}
+.poster.p-solo .centre{height:74%}
+@media(max-width:860px){.poster .anneau{height:auto;width:98%}.poster.p-solo .centre{height:auto;width:76%}}
+@media(prefers-reduced-motion:reduce){.poster .anneau{animation:none}}
+/* mes conseils : la photo de famille, cadrée droit, comme All for one */
+.poster.p-conseils{--a:#f1eee7;--b:#171615;background-image:none}
+.poster.p-conseils .photo{position:absolute;width:84%;height:66%;left:8%;top:17%;object-fit:cover;image-rendering:pixelated;rotate:none;translate:none}
+.poster.p-conseils h1{color:#ff2500}
+.poster.p-conseils .mire{color:#171615}
+@media(max-width:860px){.poster.p-conseils .photo{height:56%;top:20%}}
