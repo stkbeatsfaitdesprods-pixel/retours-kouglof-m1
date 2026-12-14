@@ -398,3 +398,15 @@ main h2:not(.titre),h2.intertitre.intertitre,.finale h2,.brief h2{font-size:clam
 .brief.sujet.sujet{margin-top:0;margin-bottom:0;padding-top:clamp(128px,13vw,216px);padding-bottom:clamp(88px,9vw,144px)}
 /* page conseils : aucun trait de séparation, l'air suffit */
 .p-conseils section.debrief,.p-conseils .avis li{border:0}
+/* menu : « Mes conseils » toujours en pastille foncée (rouge sur sa page) ; les autres se soulignent, et le restent quand la page est ouverte */
+.liens a{position:relative}
+.liens a:not([href^="conseils"]){background:none;color:var(--encre)}
+.liens a:not([href^="conseils"]) [data-t]{--c:var(--encre);text-shadow:0 0 var(--c)}
+.liens a:not([href^="conseils"])::after{content:"";position:absolute;left:16px;right:16px;bottom:5px;height:2px;background:var(--encre);transform:scaleX(0);transform-origin:left;transition:transform .3s var(--sortie)}
+.liens a:not([href^="conseils"])[aria-current]::after,.liens a:not([href^="conseils"]):focus-visible::after{transform:scaleX(1)}
+@media(hover:hover){.liens a:not([href^="conseils"]):hover::after{transform:scaleX(1)}}
+.liens a[href^="conseils"],.liens a[href^="conseils"]:hover{background:var(--encre);color:var(--fond)}
+.liens a[href^="conseils"] [data-t]{--c:var(--fond);text-shadow:0 0 var(--c)}
+.liens a[href^="conseils"][aria-current]{background:#ff2500;color:#fff}
+.liens a[href^="conseils"][aria-current] [data-t]{--c:#fff}
+@media(max-width:860px){.liens a:not([href^="conseils"])::after{left:10px;right:10px;bottom:2px}}
