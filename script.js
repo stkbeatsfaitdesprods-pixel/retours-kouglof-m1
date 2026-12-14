@@ -229,3 +229,18 @@ new MutationObserver(() => majuscules(document.querySelector('.detail') || docum
   Promise.all([document.fonts.load('200px Playground'), document.fonts.load('200px "Pinyon Script"'), document.fonts.ready]).then(montrer, montrer);
   setTimeout(montrer, 2500); addEventListener('resize', poser); addEventListener('pageshow', () => document.fonts.ready.then(poser));
 })();
+
+/* la recette se tape lettre à lettre, s'efface, passe au conseil suivant */
+(() => {
+  const r = document.querySelector('.recette'); if (!r || calme) return;
+  const lignes = r.dataset.lignes.split('|'), mot = r.querySelector('span');
+  let n = 0, k = 0, sens = 1;
+  const frappe = () => {
+    const t = lignes[n]; k += sens; mot.textContent = t.slice(0, k);
+    let dans = sens > 0 ? 55 + Math.random() * 70 : 28;
+    if (sens > 0 && k >= t.length) { sens = -1; dans = 1700; }
+    else if (sens < 0 && k <= 0) { sens = 1; n = (n + 1) % lignes.length; dans = 260; }
+    setTimeout(frappe, dans);
+  };
+  mot.textContent = ''; devoile.then(() => setTimeout(frappe, 500));
+})();

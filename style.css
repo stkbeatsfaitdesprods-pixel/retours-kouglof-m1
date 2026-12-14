@@ -331,8 +331,8 @@ h2.rv,h3.rv{padding:.4em .3em;margin:-.4em -.3em}
 @media(max-width:860px){.poster.p-conseils .photo{height:56%;top:20%}}
 
 /* décor des affiches : il arrive en fondu, avant le titre */
-.poster>:is(.obj,.anneau,.globe,.mire){transition:opacity .9s ease}
-.js .poster:not(.pret)>:is(.obj,.anneau,.globe,.mire){opacity:0}
+.poster>:is(.obj,.anneau,.globe,.mire,.dit){transition:opacity .9s ease}
+.js .poster:not(.pret)>:is(.obj,.anneau,.globe,.mire,.dit){opacity:0}
 /* passage d'une page à l'autre */
 .voile{position:fixed;inset:0;z-index:100;background:var(--encre);color:var(--fond);overflow:hidden}
 .voile>.suivante{color:var(--fond)}
@@ -352,3 +352,32 @@ html.arrive.haut.leve::before{transform:translateY(-101%)}
 .titre .devant{font-family:var(--texte);font-weight:500;font-size:clamp(27px,2.9vw,44px);line-height:1.05;letter-spacing:-.03em;color:var(--encre);align-self:end;position:relative;z-index:1;margin-bottom:.35em;text-wrap:balance}
 .texte .titre+p{margin-top:18px;max-width:30em;text-wrap:pretty}
 .dedans .titre{margin-bottom:8px}
+/* textes animés des affiches : linéale, 600, même corps que le texte en cercle */
+.poster{container-type:size}
+.dit{position:absolute;z-index:4;pointer-events:none;font:600 min(4.04cqh,4.6cqw)/1.25 "Instrument Sans",sans-serif;letter-spacing:.05em;white-space:nowrap}
+.dit b{font-weight:600}.dit i{font-style:normal}
+/* duo : deux colonnes en sens inverse */
+.colonne{top:13%;bottom:13%;width:1.3em;overflow:hidden;color:#f1eee7;-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent)}
+.colonne>span{display:block;writing-mode:vertical-rl;animation:monte 34s linear infinite}
+.colonne.g{left:5.5%;rotate:180deg}.colonne.d{right:5.5%}
+@keyframes monte{to{transform:translateY(-50%)}}
+/* 4 sure : une ligne qui défile en ondulant */
+.vague{left:0;right:0;top:84%;translate:0 -50%;color:#f1eee7}
+.vague>span{display:flex;width:max-content;animation:defile 40s linear infinite}
+.vague b{display:flex}
+.vague i{display:inline-block;animation:ondule 2.8s cubic-bezier(.45,0,.55,1) infinite alternate;animation-delay:calc(var(--i)*-.13s)}
+@keyframes ondule{from{transform:translateY(-.95em)}to{transform:translateY(.95em)}}
+/* all for one : les lettres se rassemblent, puis repartent */
+.rassemble{left:0;right:0;top:9%;text-align:center;color:#f1eee7;word-spacing:.15em}
+.rassemble b{display:inline-block}
+.rassemble i{display:inline-block;position:relative;animation:rassemble 9s cubic-bezier(.7,0,.2,1) infinite;animation-delay:var(--d)}
+@keyframes rassemble{0%,8%{translate:calc(var(--x)*1cqw - 50cqw) calc(var(--y)*1cqh - 9cqh);rotate:var(--r)}34%,76%{translate:0 0;rotate:0deg}100%{translate:calc(var(--x)*1cqw - 50cqw) calc(var(--y)*1cqh - 9cqh);rotate:var(--r)}}
+/* mes conseils : tapés un à un */
+.recette{left:0;right:0;top:90%;translate:0 -50%;text-align:center;color:#171615}
+.recette i{display:inline-block;width:.09em;height:1em;margin-left:.12em;vertical-align:-.14em;background:#ff2500;animation:clignote 1s steps(1) infinite}
+@keyframes clignote{50%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.colonne>span,.vague>span,.vague i,.rassemble i,.recette i{animation:none}}
+/* vraie superposition : les noms en plein cœur du mot */
+.titre.titre{width:max-content;max-width:calc(100% + 60px);justify-items:center;align-items:center}
+.titre .fond{font-size:clamp(104px,12.5vw,190px);line-height:1.2}
+.titre .devant{align-self:center;justify-self:center;margin:0;font-weight:600;text-align:center;translate:0 .22em}
