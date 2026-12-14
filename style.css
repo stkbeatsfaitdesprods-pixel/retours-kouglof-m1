@@ -130,9 +130,9 @@ html:has(dialog[open]){overflow:hidden}
 [hidden]{display:none!important}
 @media(hover:hover) and (pointer:fine){
 
- .liens a:hover{background:var(--pate)}
- .liens a[aria-current]:hover{background:var(--encre)}
- .liens a:hover [data-t],.voir:hover [data-t]{text-shadow:0 -1.4em var(--c),0 0 var(--c)}
+ 
+ 
+ .voir:hover [data-t]{text-shadow:0 -1.4em var(--c),0 0 var(--c)}
  .carrousel a:hover{transform:translateY(-12px) rotate(-1.500deg)}
  .grande:hover img,.mur .ph:hover img{transform:scale(1.035)}
  .vues .ph:hover img{transform:scale(1.12)}
@@ -424,3 +424,5 @@ main h2:not(.titre),h2.intertitre.intertitre,.finale h2,.brief h2{font-size:clam
 .voile.rouge,html.x-conseils.arrive::before{background:#ff2500}
 /* Safari rognait les boucles : la boîte du mot en écriture déborde largement de son encre */
 .titre.titre .fond{padding:.12em .3em;margin:-.12em -.3em;max-width:none}
+/* Safari rogne un titre qui passe par un flou : les grands titres apparaissent sans flou */
+.js .poster h1,.js .poster.pret h1{filter:none}
