@@ -414,3 +414,13 @@ main h2:not(.titre),h2.intertitre.intertitre,.finale h2,.brief h2{font-size:clam
 .p-conseils .avis li h3,.p-conseils .avis li p{font-weight:400;font-size:clamp(17px,1.5vw,22px);line-height:1.5;margin:0;color:var(--encre)}
 .p-conseils .avis li h3{font-family:var(--titre);font-weight:400;letter-spacing:-.01em;padding:0}
 .p-conseils .avis li{align-items:baseline}
+/* retour détaillé illustré : le travail entier, puis les détails dont on parle */
+.dedans figure{margin:22px 0 4px;border-radius:14px;overflow:hidden;background:var(--pate)}
+.dedans figure.entier img{display:block;width:100%;height:auto;max-height:62vh;object-fit:contain}
+.dedans figure.zoom{position:relative;aspect-ratio:3/2}
+.dedans figure.zoom img{position:absolute;max-width:none;height:auto}
+.dedans{overscroll-behavior:contain}
+/* seule la transition vers « Mes conseils » est rouge */
+.voile.rouge,html.x-conseils.arrive::before{background:#ff2500}
+/* Safari rognait les boucles : la boîte du mot en écriture déborde largement de son encre */
+.titre.titre .fond{padding:.12em .3em;margin:-.12em -.3em;max-width:none}

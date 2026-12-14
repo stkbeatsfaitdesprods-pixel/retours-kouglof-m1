@@ -26,6 +26,7 @@ const passer = window.aller = (url, sens = 1, depart) => {
     v.animate([{ transform: `translateY(${sens * 100}%)` }, { transform: 'none' }], { duration: 550, easing: 'cubic-bezier(.76,0,.24,1)', fill: 'forwards' });
   }
   sessionStorage.setItem('voile', sens > 0 ? 'bas' : 'haut');
+  if (/conseils/.test(url)) document.querySelectorAll('.voile').forEach(v => v.classList.add('rouge'));
   fetch(url).catch(() => {});
   setTimeout(() => location.assign(url), 660);
 };
@@ -345,7 +346,7 @@ new MutationObserver(() => majuscules(document.querySelector('.detail') || docum
     const f = getComputedStyle(fond); g.font = f.fontSize + ' ' + f.fontFamily;
     const bas = creux(fond.textContent, g.font, devant.offsetWidth);
     /* le C de cette écriture paraît rentré : on ramène son encre au bord des noms */
-    if (fond.textContent[0] === 'C') fond.style.marginLeft = -bord(fond.textContent, g.font) + 'px';
+    if (fond.textContent[0] === 'C') fond.style.marginLeft = `calc(-.3em - ${bord(fond.textContent, g.font)}px)`;
     const s = getComputedStyle(devant); g.font = s.fontWeight + ' ' + s.fontSize + ' ' + s.fontFamily;
     const cap = g.measureText('H').actualBoundingBoxAscent;
     const ecart = y(a) + bas + 12 + cap - y(b), marge = parseFloat(devant.style.marginTop) || 0;
