@@ -390,3 +390,10 @@ html.arrive.haut.leve::before{transform:translateY(-101%)}
 .debrief h2.intertitre.intertitre{padding-left:0}
 /* garde-fou : le dessin animé du logo ne peut jamais déborder en géant */
 .marque .matiere{max-height:160px}
+/* tous les titres en écriture sont rouges */
+h2:not(.titre),.avis h3{color:var(--croute)}
+/* une seule taille pour tous les mots rouges des travaux, jamais plus large que leur colonne */
+.texte,.detail .dedans{container-type:inline-size}
+.titre .fond{font-size:min(clamp(96px,11.5vw,174px),calc(100cqw / 4.1))}
+/* une seule taille aussi pour tous les titres de parties, sur toutes les pages */
+main h2:not(.titre),h2.intertitre.intertitre,.finale h2,.brief h2{font-size:clamp(56px,8vw,124px);line-height:.84}
