@@ -1,20 +1,21 @@
-/* le titre : une plume de pâte dessine le kouglof en anti-horaire, il se tord un instant dans le sens horaire,
-   puis tout éclate et s'écrit d'un seul élan en anti-horaire */
+/* le titre : le kouglof se dessine de partout à la fois, se tord un instant dans le sens horaire,
+   puis éclate et s'écrit d'un seul élan en anti-horaire ; les autres lettres arrivent du hors champ */
 (() => {
   const h = document.querySelector('h1.pinceau');
   if (!h) return;
   const pret = () => h.classList.add('pret');
   if (!window.TITRE || matchMedia('(prefers-reduced-motion: reduce)').matches) return pret();
-  const fixe = h.querySelector('svg.fixe'), vb = fixe.viewBox.baseVal, M = 16;
-  const vue = {x: vb.x - M, y: vb.y - M, w: vb.width + 2*M, h: vb.height + 2*M};
+  const fixe = h.querySelector('svg.fixe'), vb = fixe.viewBox.baseVal;
+  const F = fixe.getBoundingClientRect(), H1 = h.getBoundingClientRect(), k1 = vb.width/(F.width || 1), large = document.documentElement.clientWidth, haut = F.bottom + scrollY + 240;
+  const vue = {x: vb.x - F.left*k1, y: vb.y - (F.top + scrollY)*k1, w: large*k1, h: haut*k1};
   const toile = document.createElement('canvas'), masque = document.createElement('canvas');
   const gl = toile.getContext('webgl', {premultipliedAlpha: true, antialias: false});
   if (!gl || !gl.getExtension('OES_standard_derivatives')) return pret();
-  const E = 4.5;                                   /* pixels du masque par unité du dessin */
+  const E = Math.min(4.5, 2000/vue.w);                                   /* pixels du masque par unité du dessin */
   masque.width = Math.round(vue.w*E); masque.height = Math.round(vue.h*E);
   const m = masque.getContext('2d');
   toile.className = 'scene';
-  Object.assign(toile.style, {left: -M/vb.width*100 + '%', top: -M/vb.height*100 + '%', width: vue.w/vb.width*100 + '%', height: vue.h/vb.height*100 + '%'});
+  Object.assign(toile.style, {left: -H1.left + 'px', top: -(H1.top + scrollY) + 'px', width: large + 'px', height: haut + 'px'});
   h.append(toile); h.classList.add('joue'); pret();
 
   /* la matière liquide : flou gaussien puis seuil */
@@ -45,6 +46,10 @@
 
   /* les morceaux de matière */
   const borne = x => Math.min(1, Math.max(0, x)), mix = (a, b, t) => a + (b - a)*t;
+  const bezier = (x1, y1, x2, y2) => x => { if (x <= 0) return 0; if (x >= 1) return 1; let a = 0, b = 1, u = x;
+    for (let i = 0; i < 22; i++) { u = (a + b)/2; const v = 3*u*(1-u)*(1-u)*x1 + 3*u*u*(1-u)*x2 + u*u*u; v < x ? a = u : b = u; }
+    return 3*u*(1-u)*(1-u)*y1 + 3*u*u*(1-u)*y2 + u*u*u; };
+  const trace = bezier(.3, 0, .2, 1), elanH = bezier(.45, 0, .35, 1), retour = bezier(.42, 0, .14, 1), entree = bezier(.4, .2, .2, 1);
   const doux = x => x < .5 ? 4*x*x*x : 1 - (-2*x + 2)**3/2;
   const rebond = x => x <= 0 ? 0 : x >= 1 ? 1 : 1 + 2.4*(x-1)**3 + 1.4*(x-1)**2;
   const hasard = i => { const x = Math.sin(i*127.1 + 3.7)*43758.5453; return x - Math.floor(x); };
@@ -70,71 +75,86 @@
     const v = tournerV(a.p[0][0]-a.c[0], a.p[0][1]-a.c[1], d), ecart = k => Math.hypot(v[0]-(b.p[k][0]-b.c[0]), v[1]-(b.p[k][1]-b.c[1]));
     return {a, b: ecart(0) > ecart(8) ? {...b, p: [...b.p].reverse()} : b, d, h: hasard(i), h2: hasard(i + 99)}; });
   const aire = P => P.reduce((s, p, i) => { const q = P[(i+1) % P.length]; return s + p[0]*q[1] - q[0]*p[1]; }, 0)/2;
-  const autres = TITRE.a.map(Q => aire(Q) > 8 ? [...Q].reverse() : Q).map(P => ({P, l: long(P)}));
+  const boite = P => P.reduce((b, p) => [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])], [1e9, 1e9, -1e9, -1e9]);
+  let lettres = TITRE.a.map(Q => aire(Q) > 8 ? [...Q].reverse() : Q).map(P => ({traits: [P], b: boite(P)}));
+  for (let i = 0; i < lettres.length; i++) for (let k = i + 1; k < lettres.length; k++) {
+    const a = lettres[i], c = lettres[k];
+    if (a.b[0] < c.b[2] + .8 && c.b[0] < a.b[2] + .8 && a.b[1] < c.b[3] + .8 && c.b[1] < a.b[3] + .8) {
+      a.traits.push(...c.traits); a.b = [Math.min(a.b[0], c.b[0]), Math.min(a.b[1], c.b[1]), Math.max(a.b[2], c.b[2]), Math.max(a.b[3], c.b[3])]; lettres.splice(k, 1); k = i; }
+  }
+  /* départ hors champ par le haut ou les côtés, jamais par le dessous ; chaque courbe tourne en anti-horaire */
+  lettres = lettres.map((o, i) => {
+    const c = [(o.b[0] + o.b[2])/2, (o.b[1] + o.b[3])/2], gauche = c[0] < C[0], dessus = c[1] < C[1];
+    const bordG = vue.x - 30, bordD = vue.x + vue.w + 30, plafond = vue.y - 30;
+    const [dep, ctrl] = gauche ? (dessus ? [[c[0] + 34, plafond], [c[0] - 42, c[1] - 46]] : [[bordG, c[1] - 16], [c[0] - 60, c[1] + 17]])
+                               : (dessus ? [[bordD, c[1] + 4], [c[0] + 34, c[1] - 44]] : [[bordD, c[1] + 6], [c[0] + 52, c[1] + 26]]);
+    return {traits: o.traits, c, dep, ctrl, retard: hasard(i + 5)*.22};
+  });
 
   function ligne(P, w) { m.lineWidth = w; m.beginPath(); P.forEach((p, i) => i ? m.lineTo(p[0], p[1]) : m.moveTo(p[0], p[1])); if (P.length === 1) m.lineTo(P[0][0] + .01, P[0][1]); m.stroke(); }
   function goutte(x, y, r) { if (r <= .1) return; m.beginPath(); m.arc(x, y, r, 0, 7); m.fill(); }
   /* la matière bouillonne : les bords ne sont jamais tout à fait immobiles */
   const vit = (p, t, amp) => [p[0] + amp*(Math.sin(p[1]*.23 + t*8.5) + .5*Math.sin(p[0]*.41 - t*6)), p[1] + amp*(Math.sin(p[0]*.19 - t*7.5) + .5*Math.sin(p[1]*.37 + t*5))];
 
-  const DESSIN = 2.3, ECLATE = 2.8, POSE = 4.2, FIN = 5.3;
+  const DESSIN = 1.5, TORD = 1.34, ECLATE = 1.66, POSE = 3.05, FIN = 3.75;
   /* la torsion d'élan : la forme tourne un peu dans le sens horaire, davantage sur les bords */
   const torsion = (p, k) => { const x = p[0]-C[0], y = p[1]-C[1], r = Math.hypot(x, y), v = tournerV(x, y, k*(.2 + .016*r)); return [C[0] + v[0]*(1 + .09*k), C[1] + v[1]*(1 - .07*k)]; };
-  /* la plume : un trait après l'autre, en tournant en anti-horaire depuis le haut */
+  /* la plume : de partout à la fois, les longs traits découpés en morceaux qui se rejoignent */
   const tau = 2*Math.PI, angle = p => Math.atan2(p[1]-C[1], p[0]-C[0]);
-  const plume = TITRE.k.map((Q, i) => {
+  const plume = TITRE.k.flatMap((Q, i) => {
     let tourne = 0; for (let k = 1; k < Q.length; k++) { let d = angle(Q[k]) - angle(Q[k-1]); d -= tau*Math.round(d/tau); tourne += d; }
     const P = (Math.abs(tourne) > .25 ? tourne > 0 : Q[0][1] > Q[Q.length-1][1]) ? [...Q].reverse() : Q;
     const S = [0]; for (let k = 1; k < P.length; k++) S.push(S[k-1] + Math.hypot(P[k][0]-P[k-1][0], P[k][1]-P[k-1][1]));
-    const milieu = point(P, S, S[S.length-1]/2);
-    return {P, S, l: S[S.length-1], w: TITRE.e[i], rang: ((-Math.PI/2 + .6 - angle(milieu)) % tau + tau) % tau};
-  }).sort((a, b) => a.rang - b.rang);
-  const encre = plume.reduce((s, o) => s + o.l, 0);
+    const L = S[S.length-1], n = Math.max(1, Math.round(L/34));
+    return Array.from({length: n}, (_, j) => { const de = L*j/n, l = L/n, m = point(P, S, de + l/2);
+      return {P, S, de, l, w: TITRE.e[i], retard: ((-Math.PI/2 - angle(m)) % tau + tau) % tau/tau*.34 + hasard(i*7 + j)*.1}; });
+  });  
   function image(t) {
     m.setTransform(E, 0, 0, E, -vue.x*E, -vue.y*E);
     m.clearRect(vue.x, vue.y, vue.w, vue.h); m.lineCap = m.lineJoin = 'round'; m.strokeStyle = m.fillStyle = '#000';
     const calme = borne((t - (FIN - .9))/.8), amp = .75*(1 - calme);
-    if (t < DESSIN) {
-      /* 1. la plume dessine le kouglof, en prenant son temps */
-      const u = borne((t - .1)/(DESSIN - .25)); let reste = encre*(.35*u + .65*u*u*(3 - 2*u));
+    const tord = elanH(borne((t - TORD)/(ECLATE + .06 - TORD)));
+    if (t < TORD) {
+      /* 1. le kouglof se dessine */
       for (const o of plume) {
-        if (reste <= 0) break;
-        const s = Math.min(o.l, reste), n = Math.max(1, Math.ceil(s/1.1));
-        const P = Array.from({length: n + 1}, (_, k) => vit(point(o.P, o.S, s*k/n), t, amp*.8));
-        ligne(P, o.w*(1 + .25*borne(1 - (reste - o.l)/22)));
-        if (reste < o.l) { const q = P[n]; goutte(q[0], q[1], o.w*.95);
-          for (let k = 1; k <= 3; k++) { const f = (t*2.3 + k/3) % 1, an = angle(q) + .5*f; goutte(q[0] + Math.cos(an)*(2 + 9*f), q[1] + Math.sin(an)*(2 + 9*f), (1 - f)*1.7); } }
-        reste -= o.l;
+        const u = trace(borne((t - .04 - o.retard)/(DESSIN - .5))); if (u <= 0) continue;
+        const s = o.l*u, n = Math.max(1, Math.ceil(s/1.1));
+        const P = Array.from({length: n + 1}, (_, k) => vit(point(o.P, o.S, o.de + s*k/n), t, amp*.7));
+        ligne(P, o.w);
+        if (u < .97) goutte(P[n][0], P[n][1], o.w*(.55 + .5*(1 - u)));
       }
     } else {
-      /* 2. il se tord dans le sens horaire ; 3. puis éclate et se recompose, seulement en anti-horaire */
-      const k0 = doux(borne((t - DESSIN)/(ECLATE - DESSIN)));
+      /* 2. il se tord dans le sens horaire et, sans s'arrêter, 3. éclate et se recompose en anti-horaire */
       paires.forEach(({a, b, d, h}, i) => {
-        const w01 = doux(borne((t - ECLATE - h*.15)/(POSE - ECLATE - .15))), envol = Math.sin(w01*Math.PI);
-        const P0 = a.p.map(p => torsion(p, k0)), c0 = P0[4], a0 = angle(c0), r0 = Math.hypot(c0[0]-C[0], c0[1]-C[1]);
+        const w01 = retour(borne((t - ECLATE - h*.07)/(POSE - ECLATE - .07))), envol = Math.sin(w01*Math.PI);
+        const P0 = a.p.map(p => torsion(p, tord)), c0 = P0[4], a0 = angle(c0), r0 = Math.hypot(c0[0]-C[0], c0[1]-C[1]);
         let elan = d - (a0 - a.a) + (a0 - a.a > Math.PI ? tau : a0 - a.a < -Math.PI ? -tau : 0);
         if (elan > 0) elan -= tau;
         const ang = a0 + elan*w01, rad = mix(r0, b.r, w01) + envol*(2 + 9*h);
         const px = C[0] + Math.cos(ang)*rad, py = C[1] + Math.sin(ang)*rad, court = 1 - .62*envol;
         const P = P0.map((p, k) => {
           const q = b.p[k], va = tournerV(p[0]-c0[0], p[1]-c0[1], elan*w01), vb = tournerV(q[0]-b.c[0], q[1]-b.c[1], -elan*(1-w01));
-          return vit([px + mix(va[0], vb[0], w01)*court, py + mix(va[1], vb[1], w01)*court], t, amp*(1 + envol + .6*k0*(1 - w01)));
+          return vit([px + mix(va[0], vb[0], w01)*court, py + mix(va[1], vb[1], w01)*court], t, amp*(1 + envol));
         });
         ligne(P, mix(a.w, b.w, w01)*(1 + .65*envol));
-        if (i % 3 === 0) { const jet = borne((t - ECLATE - h*.3)/.8); if (jet > 0 && jet < 1) goutte(C[0] + Math.cos(a0 - 1.8*jet)*(r0 + 17*Math.sin(jet*Math.PI)), C[1] + Math.sin(a0 - 1.8*jet)*(r0 + 13*Math.sin(jet*Math.PI)), 2.4*Math.sin(jet*Math.PI)); }
+        if (i % 3 === 0) { const jet = borne((t - ECLATE - h*.2)/.8); if (jet > 0 && jet < 1) goutte(C[0] + Math.cos(a0 - 1.8*jet)*(r0 + 17*Math.sin(jet*Math.PI)), C[1] + Math.sin(a0 - 1.8*jet)*(r0 + 13*Math.sin(jet*Math.PI)), 2.4*Math.sin(jet*Math.PI)); }
       });
     }
-    /* les autres lettres se tracent pendant que le kouglof se désintègre, et arrivent en même temps que D A et G A */
-    autres.forEach((o, i) => {
-      const debutL = ECLATE + i/autres.length*.45, f = doux(borne((t - debutL)/(POSE - debutL))); if (f <= 0) return;
-      const n = Math.max(1, Math.round(f*(o.P.length - 1)) + 1), P = o.P.slice(0, n).map(p => vit(p, t, amp*.8));
-      ligne(P, 6.2);
-      if (f < 1) goutte(P[n-1][0], P[n-1][1], 4.4);
+    /* les autres lettres entrent dans le champ pendant que le kouglof se désintègre */
+    lettres.forEach(o => {
+      const debutL = TORD + .12 + o.retard, x = borne((t - debutL)/(POSE - debutL)); if (x <= 0) return;
+      const u = entree(x), v = 1 - u;
+      const ou = u => [(1-u)*(1-u)*o.dep[0] + 2*u*(1-u)*o.ctrl[0] + u*u*o.c[0], (1-u)*(1-u)*o.dep[1] + 2*u*(1-u)*o.ctrl[1] + u*u*o.c[1]];
+      const [x1, y1] = ou(u), tourne = .75*v*v;
+      o.traits.forEach(Q => ligne(Q.map(p => { const r = tournerV(p[0]-o.c[0], p[1]-o.c[1], tourne); return vit([x1 + r[0], y1 + r[1]], t, amp*(.8 + 1.4*v)); }), 6.2*(1 + .2*v)));
+      /* traînée de gouttes dans le sillage */
+      for (let k = 1; k <= 3; k++) { const q = ou(Math.max(0, u - k*.07*Math.min(1, v*2))); if (v > .06) goutte(q[0], q[1], (4.4 - k)*Math.min(1, v*2.5)); }
     });
     rendre(mix(t > ECLATE && t < POSE ? 1.45 : .7, .45, calme));
   }
   let debut;
-  const fin = () => { toile.remove(); h.classList.remove('joue'); };
+  const fin = () => { toile.remove(); h.classList.remove('joue'); removeEventListener('resize', fin); };
+  addEventListener('resize', fin);
   const pas = x => { debut ??= x; const t = (x - debut)/1000; if (t >= FIN) return fin(); image(t); requestAnimationFrame(pas); };
   image(0); requestAnimationFrame(pas);
   window.rejouerTitre = t => { image(t); return toile; };
