@@ -99,7 +99,7 @@ dialog button{background:#f6f4ef;color:#181614}
  .visuel{position:static}
  nav .cadre{flex-direction:column;align-items:flex-start;gap:0}
  nav .marque{padding:14px 0 0}
- .liens{width:100%;gap:0 20px;flex-wrap:wrap;overflow:visible;padding-bottom:6px}
+ .liens{width:100%;gap:0 18px;flex-wrap:wrap;overflow:visible;padding-bottom:6px}
  .liens a{padding:8px 0 10px}
  .liens a::after{bottom:4px}
  nav{position:relative}
