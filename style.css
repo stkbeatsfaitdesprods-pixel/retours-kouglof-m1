@@ -234,3 +234,17 @@ h1.pinceau svg{display:block;height:auto;max-width:100%}
 h1.pinceau svg{fill:var(--encre)}
 nav .marque svg{width:52px}
 nav .marque svg{width:60px}
+.brief .grand{max-width:75%}
+.consignes{max-width:75%;margin-top:40px;font-size:clamp(20px,2vw,30px);line-height:1.35;letter-spacing:-.01em;text-wrap:pretty}
+.consignes p{margin:0 0 .8em}
+@media(max-width:860px){.brief .grand,.consignes{max-width:none}}
+/* écriture script : une fois et demie plus grande */
+h2:not(.maj){font-size:clamp(69px,8.4vw,132px)}
+h3:not(.maj){font-size:54px}
+.dedans h3:not(.maj){font-size:clamp(66px,9vw,102px)}
+.ruban{font-size:clamp(165px,28vw,450px)}
+.etiquette{font-size:42px}
+.poster h1{font-size:clamp(126px,24vw,360px);white-space:normal;line-height:.82;bottom:8%;padding:0 2%;text-wrap:balance}
+.p-tous h1{bottom:6%}
+@media(max-width:860px){h2:not(.maj){font-size:clamp(58px,17vw,110px)}h3:not(.maj){font-size:46px}.dedans h3:not(.maj){font-size:54px}.poster h1,.p-tous h1{font-size:30vw;bottom:10%}}
+@media(min-width:861px){.p-tous h1{font-size:clamp(120px,20vw,300px);padding-left:6%}}
