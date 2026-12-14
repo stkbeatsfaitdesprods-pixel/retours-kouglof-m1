@@ -32,11 +32,11 @@
   const prog = (vs, fs) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(p, o); } gl.linkProgram(p); return p; };
   const VS = 'attribute vec2 p;varying vec2 u;uniform float f;void main(){u=p*.5+.5;if(f>0.)u.y=1.-u.y;gl_Position=vec4(p,0,1);}';
   const flou = prog(VS, 'precision mediump float;varying vec2 u;uniform sampler2D t;uniform vec2 d;void main(){float s=0.,n=0.;for(int i=-6;i<=6;i++){float x=float(i)/3.;float w=exp(-.5*x*x);s+=w*texture2D(t,u+d*x).a;n+=w;}gl_FragColor=vec4(0,0,0,s/n);}');
-  const seuil = prog(VS, '#extension GL_OES_standard_derivatives : enable\nprecision mediump float;varying vec2 u;uniform sampler2D t;void main(){float a=texture2D(t,u).a;float e=max(fwidth(a),.004);float k=smoothstep(.47-e,.47+e,a);gl_FragColor=vec4(vec3(.0902,.0863,.0824)*k,k);}');
+  const seuil = prog(VS, '#extension GL_OES_standard_derivatives : enable\nprecision mediump float;varying vec2 u;uniform sampler2D t;uniform sampler2D g;uniform float k;void main(){float a=mix(texture2D(t,u).a,texture2D(g,u).a,k);float e=max(fwidth(a),.004);float k=smoothstep(.47-e,.47+e,a);gl_FragColor=vec4(vec3(.0902,.0863,.0824)*k,k);}');
   if (!gl.getProgramParameter(flou, gl.LINK_STATUS) || !gl.getProgramParameter(seuil, gl.LINK_STATUS)) { toile.remove(); h.classList.remove('joue'); return; }
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), gl.STATIC_DRAW);
   const texture = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; };
-  const source = texture(), cibles = [0, 1].map(() => { const t = texture(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, masque.width >> 1, masque.height >> 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return {t, f}; });
+  const source = texture(), cibles = [0, 1, 2, 3].map(() => { const t = texture(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, masque.width >> 1, masque.height >> 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return {t, f}; });
   function passe(p, tex, cible, L, H, retourne, d) {
     gl.useProgram(p); gl.bindFramebuffer(gl.FRAMEBUFFER, cible); gl.viewport(0, 0, L, H);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -44,13 +44,22 @@
     gl.uniform1f(gl.getUniformLocation(p, 'f'), retourne ? 1 : 0); if (d) gl.uniform2f(gl.getUniformLocation(p, 'd'), d[0], d[1]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  function rendre(sigma) {
+  const lettrage = texture();
+  let ecrit = false;
+  function rendre(sigma, part) {
     const dpr = Math.min(1.6, devicePixelRatio || 1), L = Math.round(toile.clientWidth*dpr) || masque.width, H = Math.round(toile.clientHeight*dpr) || masque.height;
     if (toile.width !== L || toile.height !== H) { toile.width = L; toile.height = H; }
+    if (!ecrit) {                                     /* la linéale, dessinée une fois pour toutes */
+      const c = document.createElement('canvas'); c.width = masque.width; c.height = masque.height;
+      const g = c.getContext('2d'); g.setTransform(E, 0, 0, E, -vue.x*E, -vue.y*E); g.font = POLICE; glyphes.forEach(o => g.fillText(o.c, o.x, o.base));
+      gl.bindTexture(gl.TEXTURE_2D, lettrage); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); ecrit = true;
+    }
     gl.bindTexture(gl.TEXTURE_2D, source); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, masque);
-    const s = sigma*E*2;                             /* le noyau couvre ±2 sigma */
-    passe(flou, source, cibles[0].f, masque.width >> 1, masque.height >> 1, false, [s/masque.width, 0]);
-    passe(flou, cibles[0].t, cibles[1].f, masque.width >> 1, masque.height >> 1, false, [0, s/masque.height]);
+    const s = sigma*E*2, l = masque.width >> 1, h = masque.height >> 1, dx = [s/masque.width, 0], dy = [0, s/masque.height];
+    passe(flou, source, cibles[0].f, l, h, false, dx); passe(flou, cibles[0].t, cibles[1].f, l, h, false, dy);
+    passe(flou, lettrage, cibles[2].f, l, h, false, dx); passe(flou, cibles[2].t, cibles[3].f, l, h, false, dy);
+    gl.useProgram(seuil); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, cibles[3].t); gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(gl.getUniformLocation(seuil, 'g'), 1); gl.uniform1f(gl.getUniformLocation(seuil, 'k'), part);
     passe(seuil, cibles[1].t, null, L, H, true);
   }
 
@@ -60,6 +69,7 @@
     for (let i = 0; i < 22; i++) { u = (a + b)/2; const v = 3*u*(1-u)*(1-u)*x1 + 3*u*u*(1-u)*x2 + u*u*u; v < x ? a = u : b = u; }
     return 3*u*(1-u)*(1-u)*y1 + 3*u*u*(1-u)*y2 + u*u*u; };
   const vol = bezier(.55, 0, .2, 1), file = bezier(.25, .35, .3, 1), trace = bezier(.3, 0, .2, 1), elanH = bezier(.4, 0, .6, 1), retour = bezier(.3, .1, .2, 1), entree = bezier(.4, .2, .2, 1);
+  const devient = bezier(.5, 0, .25, 1);
   const doux = x => x < .5 ? 4*x*x*x : 1 - (-2*x + 2)**3/2;
   const rebond = x => x <= 0 ? 0 : x >= 1 ? 1 : 1 + 2.4*(x-1)**3 + 1.4*(x-1)**2;
   const hasard = i => { const x = Math.sin(i*127.1 + 3.7)*43758.5453; return x - Math.floor(x); };
@@ -169,8 +179,7 @@
     m.setTransform(E, 0, 0, E, -vue.x*E, -vue.y*E);
     m.clearRect(vue.x, vue.y, vue.w, vue.h); m.lineCap = m.lineJoin = 'round'; m.strokeStyle = m.fillStyle = '#000';
     const calme = borne((t - (FIN - .9))/.8), amp = .32*(1 - calme);
-    const pose = doux(borne((t - POSE + .15)/.6));
-    m.globalAlpha = 1 - borne((pose - .5)*2);
+    const pose = devient(borne((t - POSE + 1.35)/1.95));          /* une seule courbe, du liquide à la linéale */
     const tord = pivot(t);
     /* 1. le kouglof se dessine : un point naît, se divise, chaque goutte file à sa place, traînée grasse derrière */
     const relais = borne((t - ECLATE)/.55);                  /* le dessin passe la main à l'éclatement, sans coupure */
@@ -202,11 +211,9 @@
     });
     /* les autres lettres s'écrivent : les gouttes entrent dans le champ pendant que le kouglof se désintègre */
     for (const g of gouttes) goutteEnVol(g.route, g.envol, g.debut, POSE - .5 - g.debut, 1, EP, t, amp);
-    if (pose > 0) { m.globalAlpha = borne(pose*2); m.font = POLICE; glyphes.forEach(g => m.fillText(g.c, g.x, g.base)); }
-    m.globalAlpha = 1;
-    const plein = Math.sin(Math.PI*borne((t - ECLATE + .2)/(POSE - ECLATE + .2)))**2;   /* la matière s'épaissit puis s'affine, sans palier */
+    const gonfle = doux(borne((t - ECLATE + .2)/1.3));               /* la matière s'épaissit, puis la même courbe l'affine */
     const lie = Math.sin(Math.PI*borne((t - .25)/1.5))**2*.08;
-    rendre(mix(.68 + lie + .24*plein, .22, pose));
+    rendre(mix(.68 + lie + .2*gonfle, .2, pose), pose);
   }
   let avant, t = 0;
   const fin = () => { removeEventListener('resize', fin); h.classList.remove('joue'); toile.style.transition = 'opacity .25s linear'; toile.style.opacity = 0; setTimeout(() => toile.remove(), 300); };

@@ -19,7 +19,7 @@
   const tous = D.k.flat(), x0 = Math.min(...tous.map(p => p[0])), x1 = Math.max(...tous.map(p => p[0])), y0 = Math.min(...tous.map(p => p[1])), y1 = Math.max(...tous.map(p => p[1]));
   const marge = (x1 - x0)*.42, vue = {x: x0 - marge, y: y0 - marge, w: x1 - x0 + 2*marge, h: y1 - y0 + 2*marge};
   const toile = document.createElement('canvas'), masque = document.createElement('canvas'), E = 3;
-  const gl = toile.getContext('webgl', {premultipliedAlpha: true, antialias: false});
+  const gl = toile.getContext('webgl', {premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true});
   if (!gl || !gl.getExtension('OES_standard_derivatives')) return;
   masque.width = Math.round(vue.w*E); masque.height = Math.round(vue.h*E);
   const m = masque.getContext('2d');
@@ -55,9 +55,9 @@
   const bezier = (ax, ay, bx, by) => x => { if (x <= 0) return 0; if (x >= 1) return 1; let a = 0, b = 1, u = x;
     for (let i = 0; i < 20; i++) { u = (a + b)/2; const v = 3*u*(1-u)*(1-u)*ax + 3*u*u*(1-u)*bx + u*u*u; v < x ? a = u : b = u; }
     return 3*u*(1-u)*(1-u)*ay + 3*u*u*(1-u)*by + u*u*u; };
-  const file = bezier(.4, 0, .25, 1);
+  const file = bezier(.4, 0, .25, 1), lent = bezier(.45, 0, .3, 1);
   function chemin(pts) { const S = [0]; for (let k = 1; k < pts.length; k++) S.push(S[k-1] + Math.hypot(pts[k][0]-pts[k-1][0], pts[k][1]-pts[k-1][1])); return {pts, S, l: S[S.length-1]}; }
-  const DUREE = .85, QUEUE = .6, DUREE_TRAINE = .55, FIN = .22 + DUREE + QUEUE;
+  const DUREE = .85, QUEUE = .6, DUREE_TRAINE = 1.05, FIN = .22 + DUREE + QUEUE;
   let mode = 'repos', depuis = 0, horloge = 0, avant, tourne = false, ensuite = null, matiere = 0;
 
   /* chaque trait est pris par le point libre le plus proche, qui le commence par son bout le plus proche */
@@ -85,24 +85,24 @@
       const s = segments[o.seg];
       for (let k = 1; k < o.hist.length; k++) {
         const jeune = 1 - (horloge - o.hist[k][2])/DUREE_TRAINE;
-        if (jeune > 0) trait(o.hist[k-1], o.hist[k], .8 + 2.2*jeune);
+        if (jeune > 0) trait(o.hist[k-1], o.hist[k], .5 + 2.1*jeune);
       }
       if (mode === 'retour') {                   /* la goutte file et dessine son bout, traînée grasse derrière */
         const x = (depuis - o.retard)/DUREE;
         if (x <= 0) { rond(o.pos, 2.1); continue; }
         const tete = o.route.l*file(borne(x)), queue = Math.min(o.envol, o.route.l*file(borne(x - QUEUE/DUREE)));
         const n = Math.max(2, Math.ceil((tete - queue)/1.2)), Q = Array.from({length: n + 1}, (_, k) => point(o.route.pts, o.route.S, mix(queue, tete, k/n)));
-        for (let k = 0; k < n; k++) { const libre = borne((o.envol - mix(queue, tete, (k + .5)/n))/4); trait(Q[k], Q[k+1], s.w*mix(1, .12 + .72*(k + 1)/n, libre)); }
+        for (let k = 0; k < n; k++) { const libre = borne((o.envol - mix(queue, tete, (k + .5)/n))/4); trait(Q[k], Q[k+1], s.w*mix(1, .1 + .62*(k + 1)/n, libre)); }
         if (x < 1) rond(Q[n], s.w*(.8 - .3*borne((x - .7)/.3)));
       } else {                                   /* le morceau se ramasse en point et vagabonde */
         const dx = o.pos[0] - s.p[4][0], dy = o.pos[1] - s.p[4][1];
-        m.lineWidth = s.w*.9; m.beginPath();
+        m.lineWidth = s.w*(1 - .1*matiere); m.beginPath();
         s.p.forEach((q, k) => { const x = s.p[4][0] + (q[0] - s.p[4][0])*o.long + dx, y = s.p[4][1] + (q[1] - s.p[4][1])*o.long + dy; k ? m.lineTo(x, y) : m.moveTo(x, y); }); m.stroke();
-        if (o.long < .6) rond(o.pos, 2.1*(1 - o.long/.6) + .6);
+        if (o.long < .6) rond(o.pos, s.w/2 + (1.8 - s.w/2)*(1 - o.long/.6));
       }
     }
     gl.bindTexture(gl.TEXTURE_2D, source); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, masque);
-    const sig = (.45 + (mode === 'retour' ? .2 : .5)*matiere)*E*2;
+    const sig = (.45 + (mode === 'retour' ? .08 : .22)*matiere)*E*2;
     passe(flou, source, cibles[0].f, masque.width, masque.height, false, [sig/masque.width, 0]);
     passe(flou, cibles[0].t, cibles[1].f, masque.width, masque.height, false, [0, sig/masque.height]);
     passe(seuil, cibles[1].t, null, toile.width, toile.height, true);
@@ -111,13 +111,13 @@
   function avancer(dt) {
     horloge += dt; depuis += dt;
     const voulu = mode === 'survol' ? 1 : mode === 'retour' ? 1 - borne((depuis - .8)/.7) : 0;
-    matiere += (voulu - matiere)*Math.min(1, dt*6);
+    matiere += (voulu - matiere)*Math.min(1, dt*(mode === 'survol' ? 2.2 : 5));
     for (const o of points) {
       const ancien = o.pos;
       if (mode === 'survol') {
-        const u = doux(borne(depuis/1.1)), c = errance(o, horloge);
+        const u = lent(borne(depuis/1.5)), c = errance(o, horloge);
         o.pos = [mix(o.de[0], c[0], u), mix(o.de[1], c[1], u)];
-        o.long = o.long0*(1 - doux(borne(depuis/.3)));
+        o.long = o.long0*(1 - lent(borne(depuis/1.1)));
         o.hist.push([o.pos[0], o.pos[1], horloge]);
       } else if (mode === 'retour') {
         o.pos = point(o.route.pts, o.route.S, o.route.l*file(borne((depuis - o.retard)/DUREE)));
@@ -134,7 +134,7 @@
     image();
     if (ensuite && mode === 'survol' && depuis > .55) { const va = ensuite; ensuite = null; location.href = va; }
     if (!fini) return requestAnimationFrame(pas);
-    tourne = false; mode = 'repos'; lien.classList.remove('vivant');
+    tourne = false; mode = 'repos'; image();
   }
   function lancer() {
     if (tourne) return;
@@ -152,13 +152,15 @@
     if (mode !== 'survol') return;
     viser(); mode = 'retour'; depuis = 0; ensuite = null;
   }
-  function reposer() { mode = 'repos'; tourne = false; ensuite = null; matiere = 0; points.forEach(o => { o.seg = o.i; o.pos = [...segments[o.i].p[4]]; o.v = [0, 0]; o.long = 1; o.hist = []; }); lien.classList.remove('vivant'); }
+  function reposer() { mode = 'repos'; tourne = false; ensuite = null; matiere = 0; points.forEach(o => { o.seg = o.i; o.pos = [...segments[o.i].p[4]]; o.v = [0, 0]; o.long = 1; o.hist = []; }); placer(); image(); lien.classList.add('vivant'); }
   /* à l'arrivée sur une page : les points sont éparpillés et dessinent le kouglof */
   function apparaitre() { reposer(); lancer(); points.forEach(o => { o.pos = errance(o, 4); }); viser(); mode = 'retour'; depuis = 0; matiere = 1; }
   lien.addEventListener('pointerenter', entrer);
   lien.addEventListener('pointerleave', sortir);
   lien.addEventListener('focus', entrer); lien.addEventListener('blur', sortir);
   lien.addEventListener('click', ev => { if ((mode === 'survol' && depuis > .55) || ev.metaKey || ev.ctrlKey || ev.shiftKey) return; ev.preventDefault(); entrer(); ensuite = lien.href; });
-  addEventListener('pageshow', apparaitre);
+  addEventListener('pageshow', e => { if (e.persisted) apparaitre(); });
+  addEventListener('resize', () => { placer(); image(); });
+  apparaitre();
   window.rejouerLogo = (quoi, secondes) => { if (quoi === 'entrer') { reposer(); entrer(); } if (quoi === 'sortir') sortir(); for (let t = 0; t < secondes; t += 1/60) avancer(1/60); image(); return toile; };
 })();
