@@ -27,7 +27,7 @@ nav{position:sticky;top:0;z-index:5;background:var(--fond);border-bottom:1px sol
 nav .cadre{display:flex;justify-content:space-between;align-items:center;gap:20px;min-height:72px}
 .marque{display:block;width:56px;flex:none;transition:transform .35s var(--sortie)}
 svg{display:block;width:100%;height:auto}
-svg .f{fill:#6b3009}svg .g{fill:#c0691f}svg .c{fill:#d9872f}svg .t{fill:#3d1b05}svg .a{fill:#fbe7bd}
+.ruban svg{color:var(--dore)}
 .liens{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .liens a{font-size:16px;font-weight:500;padding:9px 16px;border-radius:99px;white-space:nowrap;transition:background-color .2s ease,color .2s ease}
 .liens a[aria-current]{background:var(--encre);color:var(--fond)}
