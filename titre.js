@@ -134,7 +134,7 @@
   /* la matière bouillonne : les bords ne sont jamais tout à fait immobiles */
   const vit = (p, t, amp) => [p[0] + amp*(Math.sin(p[1]*.23 + t*3) + .4*Math.sin(p[0]*.41 - t*2.2)), p[1] + amp*(Math.sin(p[0]*.19 - t*2.7) + .4*Math.sin(p[1]*.37 + t*1.9))];
 
-  const TORD = .4, ECLATE = 1.15, POSE = 3.2, FIN = 2.95;       /* les morceaux arrivent et deviennent la typo dans le même geste : aucun palier */
+  const TORD = .4, ECLATE = 1.15, POSE = 3.7, FIN = 4.15;       /* les morceaux arrivent et deviennent la typo dans le même geste : la transformation s'étale de 1,7 à 4,1 s */
   /* un seul angle, continu : il monte dans le sens horaire puis repart dans l'autre sans jamais s'arrêter net */
   const pivot = t => .032*elanH(borne((t - TORD)/.85)) - .15*elanH(borne((t - 1.02)/.85));
   /* la torsion d'élan : la forme tourne un peu dans le sens horaire, davantage sur les bords */
@@ -179,8 +179,8 @@
   function image(t) {
     m.setTransform(E, 0, 0, E, -vue.x*E, -vue.y*E);
     m.clearRect(vue.x, vue.y, vue.w, vue.h); m.lineCap = m.lineJoin = 'round'; m.strokeStyle = m.fillStyle = '#000';
-    const calme = borne((t - 2.1)/.65), amp = .32*(1 - calme);
-    const pose = devient(borne((t - 2.25)/.9));          /* une seule courbe, du liquide à la linéale */
+    const calme = borne((t - 2.70)/1.0), amp = .32*(1 - calme);
+    const pose = bezier(.3, .35, .7, .75)(borne((t - 1.7)/2.4));          /* une seule courbe, du liquide à la linéale */
     const tord = pivot(t);
     /* 1. le kouglof se dessine : un point naît, se divise, chaque goutte file à sa place, traînée grasse derrière */
     const relais = borne((t - ECLATE)/.55);                  /* le dessin passe la main à l'éclatement, sans coupure */
