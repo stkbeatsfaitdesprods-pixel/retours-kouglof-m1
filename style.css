@@ -86,7 +86,7 @@ ol h3{font-size:clamp(26px,3vw,40px)}
 footer{margin-top:clamp(64px,10vw,140px);background:var(--encre);color:var(--fond)}
 .suivante{display:flex;flex-direction:column;justify-content:center;gap:28px;min-height:82svh;overflow:hidden;--p:0}
 .sur{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:#bdb8b0;font-size:16px}
-.ruban{display:flex;width:max-content;font-size:clamp(70px,13vw,200px);letter-spacing:-.02em;line-height:1.15;animation:defile 26s linear infinite}
+.ruban{display:flex;width:max-content;font-size:clamp(70px,13vw,200px);letter-spacing:-.02em;line-height:1.15;will-change:transform}
 .ruban .piste{display:flex;align-items:center;gap:.35em;padding-right:.35em;white-space:nowrap}
 .ruban svg{width:1em}
 @keyframes defile{to{transform:translateX(-50%)}}
@@ -345,11 +345,12 @@ html.arrive.haut.leve::before{transform:translateY(-101%)}
 .carrousel.tire,.carrousel.tire a{cursor:grabbing}
 /* le prénom qui suit le pointeur : petit, rouge, comme les notes */
 .etiquette.etiquette{background:var(--croute);color:#f1eee7;font:500 13px/1.2 var(--texte);letter-spacing:-.01em;padding:5px 14px 6px;border-radius:99px}
-/* titre superposé : le mot évocateur en fond, les noms par-dessus */
-.titre.titre{display:grid;justify-items:start;padding:24px 30px;margin:-24px -30px 0;font-size:inherit;line-height:1}
-.titre>span{grid-area:1/1}
-.titre .fond{font-family:var(--script);font-size:clamp(84px,10vw,152px);line-height:1.15;color:var(--croute);white-space:nowrap;letter-spacing:0}
-.titre .devant{font-family:var(--texte);font-weight:500;font-size:clamp(27px,2.9vw,44px);line-height:1.05;letter-spacing:-.03em;color:var(--encre);align-self:end;position:relative;z-index:1;margin-bottom:.35em;text-wrap:balance}
+/* titre superposé : en bas à gauche, le quart haut des noms entre dans le mot rouge */
+.titre.titre{position:relative;display:block;padding:24px 30px;margin:-24px -30px 0;font-size:inherit;line-height:1}
+.titre>span{display:block;width:max-content;max-width:100%}
+.titre .fond{font-family:var(--script);font-size:clamp(96px,11.5vw,174px);line-height:1.1;color:var(--croute);white-space:nowrap;letter-spacing:0}
+.titre .devant{position:relative;z-index:1;font-family:var(--texte);font-weight:600;font-size:clamp(27px,2.9vw,44px);line-height:1.05;letter-spacing:-.03em;color:var(--encre);text-wrap:balance}
+.titre .base{display:inline-block;width:0;height:0;vertical-align:baseline}
 .texte .titre+p{margin-top:18px;max-width:30em;text-wrap:pretty}
 .dedans .titre{margin-bottom:8px}
 /* textes animés des affiches : linéale, 600, même corps que le texte en cercle */
@@ -377,7 +378,3 @@ html.arrive.haut.leve::before{transform:translateY(-101%)}
 .recette i{display:inline-block;width:.09em;height:1em;margin-left:.12em;vertical-align:-.14em;background:#ff2500;animation:clignote 1s steps(1) infinite}
 @keyframes clignote{50%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.colonne>span,.vague>span,.vague i,.rassemble i,.recette i{animation:none}}
-/* vraie superposition : les noms en plein cœur du mot */
-.titre.titre{width:max-content;max-width:calc(100% + 60px);justify-items:center;align-items:center}
-.titre .fond{font-size:clamp(104px,12.5vw,190px);line-height:1.2}
-.titre .devant{align-self:center;justify-self:center;margin:0;font-weight:600;text-align:center;translate:0 .22em}

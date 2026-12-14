@@ -16,7 +16,6 @@ const passer = window.aller = (url, sens = 1, depart) => {
   if (depart) {                                    /* il part du bloc qu'on est en train de pousser, sans saut */
     const r = depart.getBoundingClientRect(), c = depart.cloneNode(true);
     c.style.height = r.height + 'px'; c.style.minHeight = '0';
-    c.querySelector('.ruban')?.style.setProperty('animation-delay', -(document.timeline.currentTime % 26000) + 'ms');
     v.append(c); document.body.append(v);
     const o = { duration: 650, easing: 'cubic-bezier(.76,0,.24,1)', fill: 'forwards' };
     const haut = sens > 0 ? r.top : r.bottom - innerHeight;
@@ -243,4 +242,47 @@ new MutationObserver(() => majuscules(document.querySelector('.detail') || docum
     setTimeout(frappe, dans);
   };
   mot.textContent = ''; devoile.then(() => setTimeout(frappe, 500));
+})();
+
+/* titres superposés : le haut des noms entre d'un quart de leur hauteur sous la ligne du mot rouge */
+(() => {
+  const g = document.createElement('canvas').getContext('2d');
+  const marque = el => el.querySelector('.base') || el.insertBefore(Object.assign(document.createElement('i'), {className: 'base'}), el.firstChild);
+  const caler = t => {
+    const fond = t.querySelector('.fond'), devant = t.querySelector('.devant');
+    const a = marque(fond), b = marque(devant);
+    if (!t.offsetParent && !t.getClientRects().length) return;
+    const y = i => { let v = 0; for (let n = i; n && n !== t; n = n.offsetParent) v += n.offsetTop; return v; };
+    const s = getComputedStyle(devant); g.font = s.fontWeight + ' ' + s.fontSize + ' ' + s.fontFamily;
+    const cap = g.measureText('H').actualBoundingBoxAscent;
+    const ecart = y(a) + cap * .75 - y(b), marge = parseFloat(devant.style.marginTop) || 0;
+    if (Math.abs(ecart) > .5) devant.style.marginTop = (marge + ecart) + 'px';
+  };
+  const suivi = new ResizeObserver(es => es.forEach(e => caler(e.target)));
+  const prendre = () => tous('.titre').forEach(t => { suivi.observe(t); caler(t); });
+  prendre(); document.fonts.ready.then(prendre); addEventListener('resize', prendre);
+  new MutationObserver(prendre).observe(document.querySelector('.detail .dedans'), { childList: true });
+  addEventListener('click', () => requestAnimationFrame(prendre));
+})();
+
+/* bandeau du bas : plus on défile, plus il file */
+(() => {
+  let x = 0, m = 1, elan = 0, avant = performance.now(), y = scrollY;
+  addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) elan = Math.min(16, elan + Math.abs(e.deltaY) / 130); }, { passive: true });
+  addEventListener('scroll', () => { elan = Math.min(16, elan + Math.abs(scrollY - y) / 130); y = scrollY; }, { passive: true });
+  const tour = t => {
+    const dt = Math.min(t - avant, 50) / 1000; avant = t;
+    const rubans = tous('.ruban');
+    if (rubans.length && !calme) {
+      const pied = rubans[0].closest('.suivante'), r = pied.getBoundingClientRect();
+      const entre = Math.max(0, Math.min(1, (innerHeight - r.top) / r.height));
+      elan *= Math.exp(-dt * .9);
+      const cible = 1 + entre * 2 + elan + (+pied.style.getPropertyValue('--p') || 0) * 14;
+      m += (cible - m) * Math.min(1, dt * (cible > m ? 3 : 1.2));
+      const demi = rubans[0].scrollWidth / 2;
+      if (demi) { x = (x + demi / 55 * m * dt) % demi; rubans.forEach(el => el.style.transform = `translate3d(${-x}px,0,0)`); }
+    }
+    requestAnimationFrame(tour);
+  };
+  requestAnimationFrame(tour);
 })();
