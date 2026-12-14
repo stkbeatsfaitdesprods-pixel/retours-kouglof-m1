@@ -1,5 +1,5 @@
-/* le titre : le kouglof se dessine de partout à la fois, se tord un instant dans le sens horaire,
-   puis éclate et s'écrit d'un seul élan en anti-horaire ; les autres lettres arrivent du hors champ */
+/* le titre : un point naît au centre, se divise et file dessiner le kouglof, qui prend un imperceptible élan
+   horaire puis éclate et s'écrit en anti-horaire ; les autres lettres arrivent du hors champ */
 (() => {
   const h = document.querySelector('h1.pinceau');
   if (!h) return;
@@ -49,7 +49,7 @@
   const bezier = (x1, y1, x2, y2) => x => { if (x <= 0) return 0; if (x >= 1) return 1; let a = 0, b = 1, u = x;
     for (let i = 0; i < 22; i++) { u = (a + b)/2; const v = 3*u*(1-u)*(1-u)*x1 + 3*u*u*(1-u)*x2 + u*u*u; v < x ? a = u : b = u; }
     return 3*u*(1-u)*(1-u)*y1 + 3*u*u*(1-u)*y2 + u*u*u; };
-  const trace = bezier(.3, 0, .2, 1), elanH = bezier(.45, 0, .35, 1), retour = bezier(.42, 0, .14, 1), entree = bezier(.4, .2, .2, 1);
+  const vol = bezier(.55, 0, .2, 1), file = bezier(.25, .35, .3, 1), trace = bezier(.3, 0, .2, 1), elanH = bezier(.45, 0, .35, 1), retour = bezier(.42, 0, .14, 1), entree = bezier(.4, .2, .2, 1);
   const doux = x => x < .5 ? 4*x*x*x : 1 - (-2*x + 2)**3/2;
   const rebond = x => x <= 0 ? 0 : x >= 1 ? 1 : 1 + 2.4*(x-1)**3 + 1.4*(x-1)**2;
   const hasard = i => { const x = Math.sin(i*127.1 + 3.7)*43758.5453; return x - Math.floor(x); };
@@ -96,9 +96,9 @@
   /* la matière bouillonne : les bords ne sont jamais tout à fait immobiles */
   const vit = (p, t, amp) => [p[0] + amp*(Math.sin(p[1]*.23 + t*8.5) + .5*Math.sin(p[0]*.41 - t*6)), p[1] + amp*(Math.sin(p[0]*.19 - t*7.5) + .5*Math.sin(p[1]*.37 + t*5))];
 
-  const DESSIN = 1.5, TORD = 1.34, ECLATE = 1.66, POSE = 3.05, FIN = 3.75;
+  const DESSIN = 1.8, TORD = 1.72, ECLATE = 1.92, POSE = 3.3, FIN = 4;
   /* la torsion d'élan : la forme tourne un peu dans le sens horaire, davantage sur les bords */
-  const torsion = (p, k) => { const x = p[0]-C[0], y = p[1]-C[1], r = Math.hypot(x, y), v = tournerV(x, y, k*(.2 + .016*r)); return [C[0] + v[0]*(1 + .09*k), C[1] + v[1]*(1 - .07*k)]; };
+  const torsion = (p, k) => { const v = tournerV(p[0]-C[0], p[1]-C[1], .03*k); return [C[0] + v[0], C[1] + v[1]]; };   /* moins de 2° */
   /* la plume : de partout à la fois, les longs traits découpés en morceaux qui se rejoignent */
   const tau = 2*Math.PI, angle = p => Math.atan2(p[1]-C[1], p[0]-C[0]);
   const plume = TITRE.k.flatMap((Q, i) => {
@@ -116,12 +116,25 @@
     const tord = elanH(borne((t - TORD)/(ECLATE + .06 - TORD)));
     if (t < TORD) {
       /* 1. le kouglof se dessine */
+      /* un seul point naît au centre, avec un léger rebond… */
+      const ne = borne((t - .04)/.34), reste = 1 - vol(borne((t - .42)/.34));
+      goutte(C[0], C[1], 6.5*rebond(ne)*reste);
+      /* … puis il se divise : chaque goutte file à sa place en courbe, traînée derrière, et dessine */
       for (const o of plume) {
-        const u = trace(borne((t - .04 - o.retard)/(DESSIN - .5))); if (u <= 0) continue;
+        const debutV = .4 + o.retard*.45, x = (t - debutV)/.56; if (x <= 0) continue;
+        const d0 = point(o.P, o.S, o.de), r = Math.hypot(d0[0]-C[0], d0[1]-C[1]), an = angle(d0);
+        const c1 = [C[0] + Math.cos(an + 1.15)*r*.45, C[1] + Math.sin(an + 1.15)*r*.45], c2 = [C[0] + Math.cos(an + .55)*r*.95, C[1] + Math.sin(an + .55)*r*.95];
+        const sur = u => { const v = 1 - u; return [v*v*v*C[0] + 3*v*v*u*c1[0] + 3*v*u*u*c2[0] + u*u*u*d0[0], v*v*v*C[1] + 3*v*v*u*c1[1] + 3*v*u*u*c2[1] + u*u*u*d0[1]]; };
+        const tete = vol(x), queue = vol(x - .34);
+        if (queue < .999) {
+          for (let k = 0; k < 10; k++) { const a = sur(mix(queue, tete, k/10)), b = sur(mix(queue, tete, (k + 1)/10)); ligne([a, b], o.w*(.3 + .6*(k + 1)/10)); }
+          if (x < 1) { const q = sur(tete); goutte(q[0], q[1], o.w*.85); }
+        }
+        const u = file(borne((t - debutV - .38)/(DESSIN - debutV - .38))); if (u <= 0) continue;
         const s = o.l*u, n = Math.max(1, Math.ceil(s/1.1));
-        const P = Array.from({length: n + 1}, (_, k) => vit(point(o.P, o.S, o.de + s*k/n), t, amp*.7));
+        const P = Array.from({length: n + 1}, (_, k) => vit(point(o.P, o.S, o.de + s*k/n), t, amp*.5));
         ligne(P, o.w);
-        if (u < .97) goutte(P[n][0], P[n][1], o.w*(.55 + .5*(1 - u)));
+        if (u < .97) goutte(P[n][0], P[n][1], o.w*(.55 + .4*(1 - u)));
       }
     } else {
       /* 2. il se tord dans le sens horaire et, sans s'arrêter, 3. éclate et se recompose en anti-horaire */
