@@ -42,9 +42,11 @@
   }
   function placer() {                        /* la toile se cale exactement sur le dessin du logo */
     const boite = fixe.getBBox(), r = fixe.getBoundingClientRect(), L = lien.getBoundingClientRect(), vb = fixe.viewBox.baseVal;
+    if (!r.width || r.width > 160) return false;      /* page pas encore mise en forme : on attend, sinon le kouglof serait géant */
     const px = r.width/vb.width, u = boite.width*px/(x1 - x0);
     Object.assign(toile.style, {left: r.left - L.left + (boite.x - vb.x)*px - marge*u + 'px', top: r.top - L.top + (boite.y - vb.y)*px - marge*u + 'px', width: vue.w*u + 'px', height: vue.h*u + 'px'});
     const dpr = Math.min(3, devicePixelRatio || 1); toile.width = Math.round(vue.w*u*dpr); toile.height = Math.round(vue.h*u*dpr);
+    return true;
   }
   /* les points */
   const centre = [(x0 + x1)/2, (y0 + y1)/2], large = x1 - x0, haute = y1 - y0;
@@ -159,6 +161,8 @@
   lien.addEventListener('click', ev => { if ((mode === 'survol' && depuis > .55) || ev.metaKey || ev.ctrlKey || ev.shiftKey) return; ev.preventDefault(); entrer(); ensuite = lien.href; });
   addEventListener('pageshow', e => { if (e.persisted) apparaitre(); });
   addEventListener('resize', () => { placer(); image(); });
+  /* la toile suit le logo à chaque changement de taille (style arrivé en retard, polices, zoom) */
+  new ResizeObserver(() => requestAnimationFrame(() => { if (placer()) image(); })).observe(fixe);
   apparaitre();
   window.rejouerLogo = (quoi, secondes) => { if (quoi === 'entrer') { reposer(); entrer(); } if (quoi === 'sortir') sortir(); for (let t = 0; t < secondes; t += 1/60) avancer(1/60); image(); return toile; };
 })();

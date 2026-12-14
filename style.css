@@ -388,3 +388,5 @@ html.arrive.haut.leve::before{transform:translateY(-101%)}
 .cuisine svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:currentColor}
 @media(prefers-reduced-motion:reduce){.colonne>span,.vague>span,.vague i,.visages .tour{animation:none}}
 .debrief h2.intertitre.intertitre{padding-left:0}
+/* garde-fou : le dessin animé du logo ne peut jamais déborder en géant */
+.marque .matiere{max-height:160px}
