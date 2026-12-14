@@ -54,12 +54,12 @@
                              centre[1] + haute*(.3*Math.sin(o.f[1]*t + o.q[2]) + .08*Math.sin(o.f[3]*t + o.q[3]))];
   /* chaque point garde sa trace : ce qu'on voit de lui. Au repos, c'est son morceau de trait ; en mouvement, sa traînée.
      On ne remplace jamais l'image : on change seulement où va la tête, donc on peut interrompre à tout instant sans coupure. */
-  const DUREE = .75, T2 = .45, LACHE = .8;
+  const T2 = .45, ERRE = .38, TRACE = .5, FONDU = .16, LACHE = .34;     /* durées de vie des traînées, en secondes */
   let mode = 'repos', depuis = 0, horloge = 0, avant, tourne = false, ensuite = null, matiere = 0;
   const entier = o => { const P = segments[o.seg].p; o.pos = [...P[8]]; o.v = [0, 0]; o.trace = P.map(q => ({x: q[0], y: q[1], t: 0, fixe: true, s: segments[o.seg].w})); };
   const lisse = x => x*x*(3 - 2*x);
   /* la vie d'une trace : 1 = pleine, 0 = disparue */
-  const vie = e => e.fixe ? 1 : 1 - Math.max(0, horloge - e.t)/DUREE;
+  const vie = e => e.fixe ? 1 : borne((e.mort - horloge)/FONDU);
 
   /* chaque trait est pris par le point libre le plus proche, qui le commence par son bout le plus proche */
   function viser() {
@@ -79,15 +79,14 @@
   }
   /* ce qui était dessiné se libère peu à peu, du début vers la fin : le trait se défait au lieu de disparaître */
   function lacher() {
-    for (const o of points) { const f = o.trace.filter(e => e.fixe); f.forEach((e, k) => { e.fixe = false; e.t = horloge + LACHE*(k + 1)/f.length; }); }
+    for (const o of points) { const f = o.trace.filter(e => e.fixe); f.forEach((e, k) => { e.fixe = false; e.mort = horloge + FONDU + LACHE*k/f.length; }); }
   }
 
   function image() {
     m.setTransform(E, 0, 0, E, -vue.x*E, -vue.y*E); m.clearRect(vue.x, vue.y, vue.w, vue.h);
     m.lineCap = m.lineJoin = 'round'; m.strokeStyle = m.fillStyle = '#000';
     /* épaisse presque jusqu'au bout : elle ne s'affine que dans son dernier quart, et reste arrondie */
-    const large = e => { const v = vie(e); if (v <= 0) return 0; const g = e.fixe ? 0 : lisse(borne((horloge - e.t)/.2));
-      return e.s*(1 + .1*g)*(.45 + .55*lisse(borne(v/.25))); };
+    const large = e => { const v = vie(e); return v <= 0 ? 0 : e.s*(.45 + .55*lisse(v)); };
     for (const o of points) {
       for (let k = 1; k < o.trace.length; k++) {
         const a = o.trace[k-1], b = o.trace[k], wa = large(a), wb = large(b);
@@ -96,7 +95,7 @@
       }
     }
     gl.bindTexture(gl.TEXTURE_2D, source); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, masque);
-    const sig = (.45 + .2*matiere)*E*2;
+    const sig = (.45 + .08*matiere)*E*2;
     passe(flou, source, cibles[0].f, masque.width, masque.height, false, [sig/masque.width, 0]);
     passe(flou, cibles[0].t, cibles[1].f, masque.width, masque.height, false, [0, sig/masque.height]);
     passe(seuil, cibles[1].t, null, toile.width, toile.height, true);
@@ -121,7 +120,7 @@
       }
       const dernier = o.trace[o.trace.length - 1];
       if (mode !== 'repos' && !(dernier && dernier.fixe && Math.hypot(dernier.x - o.pos[0], dernier.y - o.pos[1]) < .05))
-        o.trace.push({x: o.pos[0], y: o.pos[1], t: horloge, fixe, s: segments[o.seg].w});
+        o.trace.push({x: o.pos[0], y: o.pos[1], fixe, mort: horloge + (mode === 'survol' ? ERRE : TRACE), s: segments[o.seg].w});
       while (o.trace.length && vie(o.trace[0]) <= 0) o.trace.shift();
       if (o.trace.some(e => !e.fixe)) arrives = false;
     }
