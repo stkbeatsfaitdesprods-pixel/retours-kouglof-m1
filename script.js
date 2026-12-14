@@ -258,6 +258,15 @@ new MutationObserver(() => majuscules(document.querySelector('.detail') || docum
     for (let y = c.height - 1; y > corps; y--) for (let x = 0; x < w; x++) if (d[(y*w + x)*4 + 3] > 90) return y - corps;
     return 0;
   };
+  const bord = (mot, police) => {
+    const c = document.createElement('canvas'), h = c.getContext('2d', {willReadFrequently: true});
+    const corps = parseFloat(police), marge = Math.ceil(corps*.5);
+    c.width = Math.ceil(corps*1.5) + marge; c.height = Math.ceil(corps*2);
+    h.font = police; h.fillText(mot, marge, corps);
+    const d = h.getImageData(0, 0, c.width, c.height).data;
+    for (let x = 0; x < c.width; x++) for (let y = 0; y < c.height; y++) if (d[(y*c.width + x)*4 + 3] > 90) return x - marge;
+    return 0;
+  };
   const caler = t => {
     const fond = t.querySelector('.fond'), devant = t.querySelector('.devant');
     const a = marque(fond), b = marque(devant);
@@ -265,6 +274,8 @@ new MutationObserver(() => majuscules(document.querySelector('.detail') || docum
     const y = i => { let v = 0; for (let n = i; n && n !== t; n = n.offsetParent) v += n.offsetTop; return v; };
     const f = getComputedStyle(fond); g.font = f.fontSize + ' ' + f.fontFamily;
     const bas = creux(fond.textContent, g.font, devant.offsetWidth);
+    /* le C de cette écriture paraît rentré : on ramène son encre au bord des noms */
+    if (fond.textContent[0] === 'C') fond.style.marginLeft = -bord(fond.textContent, g.font) + 'px';
     const s = getComputedStyle(devant); g.font = s.fontWeight + ' ' + s.fontSize + ' ' + s.fontFamily;
     const cap = g.measureText('H').actualBoundingBoxAscent;
     const ecart = y(a) + bas + 12 + cap - y(b), marge = parseFloat(devant.style.marginTop) || 0;
@@ -277,22 +288,17 @@ new MutationObserver(() => majuscules(document.querySelector('.detail') || docum
   addEventListener('click', () => requestAnimationFrame(prendre));
 })();
 
-/* bandeau du bas : plus on défile, plus il file */
+/* bandeau du bas : lent en permanence ; il n'accélère que pendant qu'on force pour passer à la page suivante */
 (() => {
-  let x = 0, m = 1, elan = 0, avant = performance.now(), y = scrollY;
-  addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) elan = Math.min(16, elan + Math.abs(e.deltaY) / 130); }, { passive: true });
-  addEventListener('scroll', () => { elan = Math.min(16, elan + Math.abs(scrollY - y) / 130); y = scrollY; }, { passive: true });
+  let x = 0, m = 1, avant = performance.now();
   const tour = t => {
     const dt = Math.min(t - avant, 50) / 1000; avant = t;
     const rubans = tous('.ruban');
     if (rubans.length && !calme) {
-      const pied = rubans[0].closest('.suivante'), r = pied.getBoundingClientRect();
-      const entre = Math.max(0, Math.min(1, (innerHeight - r.top) / r.height));
-      elan *= Math.exp(-dt * .9);
-      const cible = 1 + entre * 2 + elan + (+pied.style.getPropertyValue('--p') || 0) * 14;
-      m += (cible - m) * Math.min(1, dt * (cible > m ? 3 : 1.2));
+      const cible = 1 + (+rubans[0].closest('.suivante').style.getPropertyValue('--p') || 0) * 40;
+      m += (cible - m) * Math.min(1, dt * (cible > m ? 3.5 : 1.6));
       const demi = rubans[0].scrollWidth / 2;
-      if (demi) { x = (x + demi / 55 * m * dt) % demi; rubans.forEach(el => el.style.transform = `translate3d(${-x}px,0,0)`); }
+      if (demi) { x = (x + demi / 90 * m * dt) % demi; rubans.forEach(el => el.style.transform = `translate3d(${-x}px,0,0)`); }
     }
     requestAnimationFrame(tour);
   };

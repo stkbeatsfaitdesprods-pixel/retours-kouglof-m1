@@ -368,12 +368,14 @@ html.arrive.haut.leve::before{transform:translateY(-101%)}
 .vague b{display:flex}
 .vague i{display:inline-block;animation:ondule 2.8s cubic-bezier(.45,0,.55,1) infinite alternate;animation-delay:calc(var(--i)*-.13s)}
 @keyframes ondule{from{transform:translateY(-.95em)}to{transform:translateY(.95em)}}
-/* all for one : lettres droites et dispersées ; de temps en temps, l'une d'elles tremble */
-.rassemble{inset:0;color:#f1eee7}
-.rassemble i{position:absolute;translate:-50% -50%;animation:tremble var(--t) linear var(--d) infinite}
-@keyframes tremble{0%,89%,100%{transform:none}90.5%{transform:rotate(var(--r)) translateY(-.07em)}92%{transform:rotate(calc(var(--r)*-.8))}93.5%{transform:rotate(calc(var(--r)*.6)) translateY(.05em)}95%{transform:rotate(calc(var(--r)*-.4))}97%{transform:rotate(calc(var(--r)*.2))}}
+/* all for one : le texte tourne autour de trois visages heureux ; la boîte suit la photo, recadrage compris */
+.visages{z-index:2;left:8%;top:17%;width:84%;height:66%;color:#f1eee7}
+.visages .boite{position:absolute;inset:0;container-type:size}
+.visages .tour{--s:max(calc(100cqw / 1920), calc(100cqh / 1258));position:absolute;width:6em;height:6em;overflow:visible;fill:currentColor;letter-spacing:0;
+ left:calc(50cqw + (var(--x) - 960) * var(--s));top:calc(50cqh + (var(--y) - 629) * var(--s));translate:-50% -50%;animation:autour var(--t) linear infinite}
+@keyframes autour{to{rotate:var(--sens)}}
 /* mes conseils : tapés un à un */
 .recette{left:0;right:0;top:90%;translate:0 -50%;text-align:center;color:#171615}
 .recette i{display:inline-block;width:.09em;height:1em;margin-left:.12em;vertical-align:-.14em;background:#ff2500;animation:clignote 1s steps(1) infinite}
 @keyframes clignote{50%{opacity:0}}
-@media(prefers-reduced-motion:reduce){.colonne>span,.vague>span,.vague i,.rassemble i,.recette i{animation:none}}
+@media(prefers-reduced-motion:reduce){.colonne>span,.vague>span,.vague i,.visages .tour,.recette i{animation:none}}
