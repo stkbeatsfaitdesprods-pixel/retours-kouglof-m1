@@ -77,7 +77,7 @@ dt{font-size:20px;color:var(--croute);margin-bottom:8px}
 .voir{margin-top:28px;font-weight:600;font-size:16px;background:var(--encre);color:var(--fond);border-radius:99px;padding:14px 24px}
 .js .voir.vu:active{transform:scale(.97)}
 .debrief{padding-top:0}
-.intertitre{font-family:var(--script);font-weight:400;font-size:clamp(64px,8vw,124px);line-height:1.15;letter-spacing:0;color:var(--croute);margin:104px 0 8px}
+.intertitre{font-family:var(--script);font-weight:400;font-size:clamp(64px,8vw,124px);line-height:.84;text-wrap:balance;letter-spacing:0;color:var(--croute);margin:104px 0 8px}
 .debrief .intertitre{margin:0 0 8px}
 /* la ligne sépare les parties : au-dessus de chaque titre, jamais dessous */
 .debrief+.debrief{border-top:1px solid var(--encre);padding-top:56px}
