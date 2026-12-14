@@ -233,3 +233,4 @@ h1.pinceau svg{display:block;height:auto;max-width:100%}
 @media(max-width:860px){.brief .grand{max-width:none}}
 h1.pinceau svg{fill:var(--encre)}
 nav .marque svg{width:52px}
+nav .marque svg{width:60px}
