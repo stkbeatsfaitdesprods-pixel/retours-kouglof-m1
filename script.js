@@ -145,43 +145,65 @@ det.addEventListener('click', e => { if (e.target === det || e.target.closest('.
 
 /* en forçant le défilement : en bas, section suivante ; en haut, section précédente */
 const suivante = document.querySelector('.suivante'), precedente = document.querySelector('.precedente');
-const SEUIL = 700;
-let force = 0, sens = 0, dernier = 0, arme = false, parti = false, retombe, doigt = null;
-const bord = d => d > 0 ? innerHeight + scrollY >= document.documentElement.scrollHeight - 3 : scrollY <= 2;
-const jauger = () => {
-  const p = Math.min(1, force / SEUIL);
-  suivante.style.setProperty('--p', sens > 0 ? p : 0);
-  precedente.style.setProperty('--p', sens < 0 ? p : 0);
-  precedente.classList.toggle('la', sens < 0 && p > .04);
+const SEUIL = 420;
+let force = 0, sens = 0, dernier = 0, parti = false, retombe, doigt = null, auBord = 0, avantD = 0, pic = 0, baisses = 0, compte = 0, vu = 0, anime = 0;
+const bord = d => d > 0 ? innerHeight + scrollY >= document.documentElement.scrollHeight - 8 : scrollY <= 4;
+/* la jauge glisse vers sa valeur au lieu de sauter d'un cran à chaque coup */
+const peindre = () => {
+  const cible = Math.min(1, force / SEUIL);
+  vu += (cible - vu) * (cible > vu ? .22 : .09);
+  if (Math.abs(cible - vu) < .002) vu = cible;
+  suivante.style.setProperty('--p', sens > 0 ? vu.toFixed(3) : 0);
+  precedente.style.setProperty('--p', sens < 0 ? vu.toFixed(3) : 0);
+  precedente.classList.toggle('la', sens < 0 && vu > .04);
+  anime = vu === cible ? 0 : requestAnimationFrame(peindre);
 };
+const jauger = () => { if (!anime) anime = requestAnimationFrame(peindre); };
 const raz = () => { force = 0; jauger(); };
 const pousser = (d, s) => {
   if (parti || document.querySelector('dialog[open]')) return;
   if (s !== sens) { sens = s; force = 0; }
   force = Math.max(0, force + d * s); jauger();
-  clearTimeout(retombe); retombe = setTimeout(raz, 600);
+  clearTimeout(retombe); retombe = setTimeout(raz, 1200);
   if (force >= SEUIL) {
     parti = true;
     if (s < 0) sessionStorage.setItem('parLeBas', '1');
     passer(s > 0 ? suivante.href : precedente.href, s, s > 0 ? suivante : null);
+    setTimeout(() => { parti = false; raz(); }, 4000);          /* si la page n'a pas changé, on peut réessayer */
   }
 };
+/* en bas (ou en haut) de page : un court temps d'arrêt pour voir où l'on est, puis chaque coup de doigt compte.
+   L'élan qui s'amortit tout seul ne compte jamais ; dès qu'on redonne un coup, ça repart, sans pause obligatoire. */
+const ARRET = 420;
 addEventListener('wheel', e => {
-  const s = Math.sign(e.deltaY), t = performance.now(), nouveau = t - dernier > 160 || s !== sens; dernier = t;
-  if (!s || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-  if (!bord(s)) { arme = false; sens = s; raz(); return; }
-  if (nouveau) arme = true;              // l'élan qui a mené au bord ne compte pas
-  sens = sens || s;
-  if (arme) pousser(Math.max(-120, Math.min(120, e.deltaY)), s);
+  const d = e.deltaY * (e.deltaMode ? 30 : 1), s = Math.sign(d), a = Math.abs(d), t = performance.now();
+  if (!s || Math.abs(e.deltaX) > a) return;
+  if (sens && s !== Math.sign(avantD) && a < 5) return;          /* petit rebond : on l'ignore */
+  if (t - dernier > 140 || s !== Math.sign(avantD) || a > Math.abs(avantD) + 1) { pic = a; baisses = 0; }
+  else if (a <= Math.abs(avantD)) baisses++;
+  const elan = baisses >= 4 && pic - a >= Math.max(3, pic * .25);
+  dernier = t; avantD = d;
+  if (!bord(s)) { auBord = 0; sens = s; if (force) raz(); return; }
+  if (!auBord || s !== sens) { auBord = t; compte = t; }
+  if (s !== sens) { sens = s; force = 0; vu = 0; }
+  if (elan || t - auBord < ARRET) return;
+  /* la jauge ne peut pas se remplir d'un seul grand coup : il faut le temps de la voir */
+  const gain = Math.min(a, 130, Math.max(24, .65 * Math.min(t - compte, 200)));
+  compte = t; pousser(gain * s, s);
 }, { passive: true });
-addEventListener('touchstart', e => { doigt = e.touches[0].clientY; arme = true; }, { passive: true });
+addEventListener('keydown', e => {
+  const s = ['ArrowDown', 'PageDown', 'End', ' '].includes(e.key) ? 1 : ['ArrowUp', 'PageUp', 'Home'].includes(e.key) ? -1 : 0;
+  if (!s || e.target.closest('button,a,input,textarea,dialog') || !bord(s)) return;
+  pousser(190 * s, s);
+});
+addEventListener('touchstart', e => { doigt = e.touches[0].clientY; }, { passive: true });
 addEventListener('touchmove', e => {
   if (doigt === null) return;
   const y = e.touches[0].clientY, d = doigt - y; doigt = y;
   if (d && bord(Math.sign(d))) pousser(d * 2.2, Math.sign(d));
 }, { passive: true });
 addEventListener('pageshow', e => {
-  parti = false; arme = false; raz();
+  parti = false; auBord = 0; vu = 0; raz();
   if (e.persisted) { tous('.voile').forEach(v => v.remove()); sessionStorage.removeItem('voile'); racine.classList.remove('arrive', 'leve', 'bas', 'haut'); devoiler(); }
 });
 /* venu d'en bas : on arrive au pied de la section, pour continuer à remonter */
@@ -229,19 +251,28 @@ new MutationObserver(() => majuscules(document.querySelector('.detail') || docum
   setTimeout(montrer, 2500); addEventListener('resize', poser); addEventListener('pageshow', () => document.fonts.ready.then(poser));
 })();
 
-/* la recette se tape lettre à lettre, s'efface, passe au conseil suivant */
+/* la correction : la mauvaise habitude s'affiche, puis ses lettres pivotent et laissent place au bon conseil */
 (() => {
-  const r = document.querySelector('.recette'); if (!r || calme) return;
-  const lignes = r.dataset.lignes.split('|'), mot = r.querySelector('span');
-  let n = 0, k = 0, sens = 1;
-  const frappe = () => {
-    const t = lignes[n]; k += sens; mot.textContent = t.slice(0, k);
-    let dans = sens > 0 ? 55 + Math.random() * 70 : 28;
-    if (sens > 0 && k >= t.length) { sens = -1; dans = 1700; }
-    else if (sens < 0 && k <= 0) { sens = 1; n = (n + 1) % lignes.length; dans = 260; }
-    setTimeout(frappe, dans);
+  const c = document.querySelector('.correction'); if (!c || calme) return;
+  const lignes = c.dataset.lignes.split('|').map(l => l.split('>')), ligne = c.querySelector('.ligne');
+  const att = ms => new Promise(r => setTimeout(r, ms));
+  const PAS = 26, VOLET = 460;
+  let lettres = [];
+  const poser = async (texte, juste) => {
+    lettres = [...texte].map((l, i) => Object.assign(document.createElement('b'), { textContent: l === ' ' ? '\u00a0' : l, className: 'dessous' }));
+    lettres.forEach((b, i) => b.style.transitionDelay = i * PAS + 'ms');
+    ligne.classList.toggle('juste', juste); ligne.replaceChildren(...lettres);
+    ligne.offsetWidth; lettres.forEach(b => b.className = '');
+    await att(VOLET + PAS * lettres.length);
   };
-  mot.textContent = ''; devoile.then(() => setTimeout(frappe, 500));
+  const oter = async () => { lettres.forEach(b => b.className = 'dessus'); await att(VOLET + PAS * lettres.length); };
+  const tour = async n => {
+    const [faux, juste] = lignes[n];
+    await poser(faux, false); await att(900); await oter();
+    await poser(juste, true); await att(2200); await oter();
+    tour((n + 1) % lignes.length);
+  };
+  ligne.textContent = ''; devoile.then(() => tour(0));
 })();
 
 /* titres : 12 px entre le bas réel du mot rouge, boucles comprises, et le haut des noms */
@@ -281,7 +312,7 @@ new MutationObserver(() => majuscules(document.querySelector('.detail') || docum
     const ecart = y(a) + bas + 12 + cap - y(b), marge = parseFloat(devant.style.marginTop) || 0;
     if (Math.abs(ecart) > .5) devant.style.marginTop = (marge + ecart) + 'px';
   };
-  const suivi = new ResizeObserver(es => es.forEach(e => caler(e.target)));
+  const suivi = new ResizeObserver(es => requestAnimationFrame(() => es.forEach(e => caler(e.target))));
   const prendre = () => tous('.titre').forEach(t => { suivi.observe(t); caler(t); });
   prendre(); document.fonts.ready.then(prendre); addEventListener('resize', prendre);
   new MutationObserver(prendre).observe(document.querySelector('.detail .dedans'), { childList: true });

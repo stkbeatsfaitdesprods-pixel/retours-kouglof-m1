@@ -77,6 +77,10 @@ dt{font-size:20px;color:var(--croute);margin-bottom:8px}
 .voir{margin-top:28px;font-weight:600;font-size:16px;background:var(--encre);color:var(--fond);border-radius:99px;padding:14px 24px}
 .js .voir.vu:active{transform:scale(.97)}
 .debrief{padding-top:0}
+.intertitre{font-family:var(--script);font-weight:400;font-size:clamp(64px,8vw,124px);line-height:1.15;letter-spacing:0;color:var(--croute);margin:104px 0 8px}
+.debrief .intertitre{margin-top:56px}
+.intertitre+ol{margin-top:32px}
+ol+.intertitre{margin-top:176px}
 .debrief .grand{margin-bottom:28px;font-size:clamp(24px,3vw,40px);max-width:26em}
 ol{list-style:none;margin-top:64px;border-top:1px solid var(--encre)}
 ol li{display:grid;grid-template-columns:minmax(60px,.22fr) minmax(0,1fr) minmax(0,1.3fr);gap:24px;align-items:baseline;padding:36px 0;border-bottom:1px solid var(--trait)}
@@ -331,8 +335,8 @@ h2.rv,h3.rv{padding:.4em .3em;margin:-.4em -.3em}
 @media(max-width:860px){.poster.p-conseils .photo{height:56%;top:20%}}
 
 /* décor des affiches : il arrive en fondu, avant le titre */
-.poster>:is(.obj,.anneau,.globe,.mire,.dit){transition:opacity .9s ease}
-.js .poster:not(.pret)>:is(.obj,.anneau,.globe,.mire,.dit){opacity:0}
+.poster>:is(.obj,.anneau,.globe,.mire){transition:opacity .9s ease}
+.js .poster:not(.pret)>:is(.obj,.anneau,.globe,.mire){opacity:0}
 /* passage d'une page à l'autre */
 .voile{position:fixed;inset:0;z-index:100;background:var(--encre);color:var(--fond);overflow:hidden}
 .voile>.suivante{color:var(--fond)}
@@ -374,8 +378,11 @@ html.arrive.haut.leve::before{transform:translateY(-101%)}
 .visages .tour{--s:max(calc(100cqw / 1920), calc(100cqh / 1258));position:absolute;width:6em;height:6em;overflow:visible;fill:currentColor;letter-spacing:0;
  left:calc(50cqw + (var(--x) - 960) * var(--s));top:calc(50cqh + (var(--y) - 629) * var(--s));translate:-50% -50%;animation:autour var(--t) linear infinite}
 @keyframes autour{to{rotate:var(--sens)}}
-/* mes conseils : tapés un à un */
-.recette{left:0;right:0;top:90%;translate:0 -50%;text-align:center;color:#171615}
-.recette i{display:inline-block;width:.09em;height:1em;margin-left:.12em;vertical-align:-.14em;background:#ff2500;animation:clignote 1s steps(1) infinite}
-@keyframes clignote{50%{opacity:0}}
-@media(prefers-reduced-motion:reduce){.colonne>span,.vague>span,.vague i,.visages .tour,.recette i{animation:none}}
+/* mes conseils : des lettres volets ; ni fondu ni trait, chaque lettre pivote */
+.correction{left:0;right:0;top:90%;translate:0 -50%;text-align:center;color:#171615}
+.correction .ligne{display:inline-block;perspective:14em}
+.correction .ligne.juste{color:#ff2500}
+.correction b{display:inline-block;font-weight:inherit;backface-visibility:hidden;transition:transform .46s cubic-bezier(.45,0,.15,1)}
+.correction b.dessous{transform:rotateX(-90deg)}
+.correction b.dessus{transform:rotateX(90deg)}
+@media(prefers-reduced-motion:reduce){.colonne>span,.vague>span,.vague i,.visages .tour{animation:none}}
