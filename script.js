@@ -79,24 +79,54 @@ document.addEventListener('click', e => {
 });
 det.addEventListener('click', e => { if (e.target === det || e.target.closest('.croix')) det.close(); });
 
-/* en forçant le défilement en bas de page, on passe à la section suivante */
-const suivante = document.querySelector('.suivante');
+/* en forçant le défilement : en bas, section suivante ; en haut, section précédente */
+const suivante = document.querySelector('.suivante'), precedente = document.querySelector('.precedente');
 const SEUIL = 700;
-let force = 0, dernier = 0, arme = false, parti = false, retombe, doigt = null;
-const enBas = () => innerHeight + scrollY >= document.documentElement.scrollHeight - 3;
-const jauger = () => suivante.style.setProperty('--p', Math.min(1, force / SEUIL));
-const pousser = d => {
+let force = 0, sens = 0, dernier = 0, arme = false, parti = false, retombe, doigt = null;
+const bord = d => d > 0 ? innerHeight + scrollY >= document.documentElement.scrollHeight - 3 : scrollY <= 2;
+const jauger = () => {
+  const p = Math.min(1, force / SEUIL);
+  suivante.style.setProperty('--p', sens > 0 ? p : 0);
+  precedente.style.setProperty('--p', sens < 0 ? p : 0);
+  precedente.classList.toggle('la', sens < 0 && p > .04);
+};
+const raz = () => { force = 0; jauger(); };
+const pousser = (d, s) => {
   if (parti || document.querySelector('dialog[open]')) return;
-  force = Math.max(0, force + d); jauger();
-  clearTimeout(retombe); retombe = setTimeout(() => { force = 0; jauger(); }, 600);
-  if (force >= SEUIL) { parti = true; setTimeout(() => location.assign(suivante.href), 180); }
+  if (s !== sens) { sens = s; force = 0; }
+  force = Math.max(0, force + d * s); jauger();
+  clearTimeout(retombe); retombe = setTimeout(raz, 600);
+  if (force >= SEUIL) {
+    parti = true;
+    if (s < 0) sessionStorage.setItem('parLeBas', '1');
+    setTimeout(() => location.assign(s > 0 ? suivante.href : precedente.href), 180);
+  }
 };
 addEventListener('wheel', e => {
-  const t = performance.now(), nouveau = t - dernier > 160; dernier = t;
-  if (!enBas()) { arme = false; force = 0; jauger(); return; }
-  if (nouveau) arme = true;              // l'élan qui a mené en bas ne compte pas
-  if (arme) pousser(Math.max(-120, Math.min(120, e.deltaY)));
+  const s = Math.sign(e.deltaY), t = performance.now(), nouveau = t - dernier > 160 || s !== sens; dernier = t;
+  if (!s) return;
+  if (!bord(s)) { arme = false; sens = s; raz(); return; }
+  if (nouveau) arme = true;              // l'élan qui a mené au bord ne compte pas
+  sens = sens || s;
+  if (arme) pousser(Math.max(-120, Math.min(120, e.deltaY)), s);
 }, { passive: true });
-addEventListener('touchstart', e => { doigt = enBas() ? e.touches[0].clientY : null; }, { passive: true });
-addEventListener('touchmove', e => { if (doigt === null) return; const y = e.touches[0].clientY; pousser((doigt - y) * 2.2); doigt = y; }, { passive: true });
-addEventListener('pageshow', () => { parti = false; force = 0; arme = false; jauger(); });
+addEventListener('touchstart', e => { doigt = e.touches[0].clientY; arme = true; }, { passive: true });
+addEventListener('touchmove', e => {
+  if (doigt === null) return;
+  const y = e.touches[0].clientY, d = doigt - y; doigt = y;
+  if (d && bord(Math.sign(d))) pousser(d * 2.2, Math.sign(d));
+}, { passive: true });
+addEventListener('pageshow', () => { parti = false; arme = false; raz(); });
+/* venu d'en bas : on arrive au pied de la section, pour continuer à remonter */
+if (sessionStorage.getItem('parLeBas')) {
+  sessionStorage.removeItem('parLeBas');
+  const enBas = () => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+  enBas(); addEventListener('load', enBas);
+}
+/* titres en capitales */
+const majuscules = racine => racine.querySelectorAll('h2,h3').forEach(h => {
+  const t = h.textContent.replace(/[^\p{L}]/gu, '');
+  if (t && t === t.toUpperCase()) h.classList.add('maj');
+});
+majuscules(document);
+new MutationObserver(() => majuscules(document.querySelector('.detail') || document)).observe(document.body, { childList: true, subtree: true });
