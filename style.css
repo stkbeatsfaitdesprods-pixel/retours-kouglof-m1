@@ -262,3 +262,9 @@ h3:not(.maj){font-size:54px}
 .p-duo h1,.p-quatre h1{color:#ff2500}
 .ruban svg,.suivante svg{color:#f1eee7}
 h1.pinceau svg{fill:var(--encre)}
+/* apparition du titre */
+h1.pinceau{position:relative}
+h1.pinceau svg{width:100%}
+h1.pinceau svg.scene{position:absolute;inset:0;fill:var(--encre);overflow:visible}
+h1.pinceau.joue svg.fixe{visibility:hidden}
+.brief .grand{max-width:80%}@media(max-width:860px){.brief .grand{max-width:100%}}
