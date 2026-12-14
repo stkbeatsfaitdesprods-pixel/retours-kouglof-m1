@@ -8,6 +8,7 @@
   const fixe = h.querySelector('svg.fixe'), vb = fixe.viewBox.baseVal;
   const POLICE = '700 43px "Instrument Sans"';
   await Promise.race([document.fonts.load(POLICE), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
+  await window.devoile;
   /* la boîte du titre se cale sur l'encre réelle des deux lignes */
   const mesure = document.createElement('canvas').getContext('2d'); mesure.font = POLICE;
   const lignes = [...fixe.querySelectorAll('text')].map(t => ({t: t.textContent, y: +t.getAttribute('y'),

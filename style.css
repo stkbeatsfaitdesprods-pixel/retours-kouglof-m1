@@ -1,11 +1,6 @@
 :root{--fond:#f1eee7;--papier:#f9f7f2;--encre:#171615;--gris:#64615d;--croute:#ff2500;--dore:#ff2500;--trait:#d8d4cc;--pate:#e4e0d8;--sortie:cubic-bezier(.23,1,.32,1);--va:cubic-bezier(.77,0,.175,1);
 --titre:var(--texte);--script:"Playground","Pinyon Script",cursive;--texte:"Instrument Sans",-apple-system,BlinkMacSystemFont,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
-@view-transition{navigation:auto}
-::view-transition-old(root){animation:part .5s var(--va) both}
-::view-transition-new(root){animation:vient .6s var(--va) both}
-@keyframes part{to{transform:translateY(-12vh);opacity:.4}}
-@keyframes vient{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0 0 0 0)}}
 html{scroll-padding-top:90px}
 html,body{overscroll-behavior:none}
 body{background:var(--fond);color:var(--encre);font:18px/1.55 var(--texte);letter-spacing:-.012em;-webkit-font-smoothing:antialiased;overflow-x:clip}
@@ -23,7 +18,7 @@ h3{font-size:24px;line-height:1.1;letter-spacing:-.01em}
 .l{display:inline-block;animation:lettre .9s var(--sortie) both;animation-delay:calc(var(--i)*35ms + .12s)}
 @keyframes lettre{from{transform:translateY(105%) rotate(8deg)}}
 /* navigation */
-nav{position:sticky;top:0;z-index:5;background:var(--fond);border-bottom:1px solid var(--trait);view-transition-name:barre}
+nav{position:sticky;top:0;z-index:5;background:var(--fond);border-bottom:1px solid var(--trait)}
 nav .cadre{display:flex;justify-content:space-between;align-items:center;gap:20px;min-height:72px}
 .marque{display:block;width:56px;flex:none;transition:transform .35s var(--sortie)}
 svg{display:block;width:100%;height:auto}
@@ -155,7 +150,7 @@ html:has(dialog[open]){overflow:hidden}
 @media(prefers-reduced-motion:reduce){
  .js .rv{transform:none;filter:none;transition:opacity .3s ease}
  .js .rideau img{clip-path:none;transition:none}
- .l,.une img,.ruban,.visionneuse[open] img,::view-transition-new(root),::view-transition-old(root){animation:none}
+ .l,.une img,.ruban,.visionneuse[open] img{animation:none}
 }
 
 /* écriture script */
@@ -283,8 +278,9 @@ h1.pinceau.joue svg.fixe{visibility:hidden}
 h1.pinceau canvas.scene{position:absolute;display:block;max-width:none;pointer-events:none}
 /* aucun masque sur les titres : ni animation ni découpe, et une boîte plus grande que l'encre */
 .poster .ecrit{animation:none;padding:.7em .7em;margin:-.7em -.7em}
-.js .poster h1{visibility:hidden}.js .poster.pret h1{visibility:visible}
-h2.rv,h3.rv,h2 .rv,h3 .rv{filter:none!important}
+.js .poster h1{opacity:0;filter:blur(22px)}
+.js .poster.pret h1{opacity:1;filter:blur(0);transition:opacity 1s var(--sortie) .1s,filter 1.2s var(--sortie) .1s}
+h2.rv,h3.rv{padding:.4em .3em;margin:-.4em -.3em}
 .js h1.pinceau:not(.pret) svg.fixe{visibility:hidden}
 /* tout est centré : images, globes, mires et groupes */
 .poster .mire,.poster .globe,.poster .obj{translate:-50% -50%}
@@ -333,3 +329,26 @@ h2.rv,h3.rv,h2 .rv,h3 .rv{filter:none!important}
 .poster.p-conseils h1{color:#ff2500}
 .poster.p-conseils .mire{color:#171615}
 @media(max-width:860px){.poster.p-conseils .photo{height:56%;top:20%}}
+
+/* décor des affiches : il arrive en fondu, avant le titre */
+.poster>:is(.obj,.anneau,.globe,.mire){transition:opacity .9s ease}
+.js .poster:not(.pret)>:is(.obj,.anneau,.globe,.mire){opacity:0}
+/* passage d'une page à l'autre */
+.voile{position:fixed;inset:0;z-index:100;background:var(--encre);color:var(--fond);overflow:hidden}
+.voile>.suivante{color:var(--fond)}
+html.arrive::before{content:"";position:fixed;inset:0;z-index:100;background:var(--encre);transition:transform .75s cubic-bezier(.76,0,.24,1)}
+html.arrive.bas.leve::before{transform:translateY(101%)}
+html.arrive.haut.leve::before{transform:translateY(-101%)}
+/* affiches qu'on tire */
+.carrousel{cursor:grab;user-select:none;-webkit-user-select:none;overscroll-behavior-x:contain}
+.carrousel img{-webkit-user-drag:none}
+.carrousel.tire,.carrousel.tire a{cursor:grabbing}
+/* le prénom qui suit le pointeur : petit, rouge, comme les notes */
+.etiquette.etiquette{background:var(--croute);color:#f1eee7;font:500 13px/1.2 var(--texte);letter-spacing:-.01em;padding:5px 14px 6px;border-radius:99px}
+/* titre superposé : le mot évocateur en fond, les noms par-dessus */
+.titre.titre{display:grid;justify-items:start;padding:24px 30px;margin:-24px -30px 0;font-size:inherit;line-height:1}
+.titre>span{grid-area:1/1}
+.titre .fond{font-family:var(--script);font-size:clamp(84px,10vw,152px);line-height:1.15;color:var(--croute);white-space:nowrap;letter-spacing:0}
+.titre .devant{font-family:var(--texte);font-weight:500;font-size:clamp(27px,2.9vw,44px);line-height:1.05;letter-spacing:-.03em;color:var(--encre);align-self:end;position:relative;z-index:1;margin-bottom:.35em;text-wrap:balance}
+.texte .titre+p{margin-top:18px;max-width:30em;text-wrap:pretty}
+.dedans .titre{margin-bottom:8px}

@@ -134,7 +134,7 @@
     const dt = Math.max(.001, Math.min(.034, (x - (avant ?? x - 16))/1000)); avant = x;
     const fini = avancer(dt);
     image();
-    if (ensuite && mode === 'survol' && depuis > .55) { const va = ensuite; ensuite = null; location.href = va; }
+    if (ensuite && mode === 'survol' && depuis > .55) { const va = ensuite; ensuite = null; window.aller ? window.aller(va) : location.assign(va); }
     if (!fini) return requestAnimationFrame(pas);
     tourne = false; image();
   }

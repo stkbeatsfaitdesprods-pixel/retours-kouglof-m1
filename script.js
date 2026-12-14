@@ -5,7 +5,46 @@ const io = new IntersectionObserver(es => {
   let n = 0;
   es.forEach(e => { if (!e.isIntersecting) return; e.target.style.setProperty('--d', Math.min(n++, 6) * 60 + 'ms'); e.target.classList.add('vu'); io.unobserve(e.target); });
 }, { rootMargin: '0px 0px -6% 0px' });
-tous('.rv,.rideau').forEach(el => io.observe(el));
+devoile.then(() => tous('.rv,.rideau').forEach(el => io.observe(el)));
+
+/* passage d'une page à l'autre : le fond sombre prend tout l'écran, puis s'en va */
+const racine = document.documentElement;
+const passer = window.aller = (url, sens = 1, depart) => {
+  if (calme) return location.assign(url);
+  if (document.querySelector('.voile')) return;
+  const v = document.createElement('div'); v.className = 'voile';
+  if (depart) {                                    /* il part du bloc qu'on est en train de pousser, sans saut */
+    const r = depart.getBoundingClientRect(), c = depart.cloneNode(true);
+    c.style.height = r.height + 'px'; c.style.minHeight = '0';
+    c.querySelector('.ruban')?.style.setProperty('animation-delay', -(document.timeline.currentTime % 26000) + 'ms');
+    v.append(c); document.body.append(v);
+    const o = { duration: 650, easing: 'cubic-bezier(.76,0,.24,1)', fill: 'forwards' };
+    const haut = sens > 0 ? r.top : r.bottom - innerHeight;
+    v.animate([{ transform: `translateY(${haut}px)` }, { transform: 'none' }], o);
+    c.animate([{ transform: 'none', opacity: 1 }, { transform: `translateY(${(innerHeight - r.height) / 2}px)`, opacity: 0 }], o);
+  } else {
+    document.body.append(v);
+    v.animate([{ transform: `translateY(${sens * 100}%)` }, { transform: 'none' }], { duration: 550, easing: 'cubic-bezier(.76,0,.24,1)', fill: 'forwards' });
+  }
+  sessionStorage.setItem('voile', sens > 0 ? 'bas' : 'haut');
+  fetch(url).catch(() => {});
+  setTimeout(() => location.assign(url), 660);
+};
+if (racine.classList.contains('arrive')) {
+  const images = tous('.poster img, .ouverture img').map(i => i.decode().catch(() => {}));
+  Promise.race([Promise.all([document.fonts.ready, ...images]), new Promise(r => setTimeout(r, 1200))]).then(() => requestAnimationFrame(() => {
+    racine.classList.add('leve');
+    setTimeout(devoiler, 250);
+    setTimeout(() => racine.classList.remove('arrive', 'leve', 'bas', 'haut'), 900);
+  }));
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href]');
+  if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const u = new URL(a.href);
+  if (u.origin !== location.origin || !u.pathname.endsWith('.html') || u.pathname === location.pathname) return;
+  e.preventDefault(); passer(a.href);
+});
 
 /* filtre par personne */
 const filtre = document.querySelector('.filtre');
@@ -26,17 +65,42 @@ if (car) {
   [...piste.children].forEach(a => { const c = a.cloneNode(true); c.tabIndex = -1; c.setAttribute('aria-hidden', 'true'); piste.append(c); });
   const NORMAL = calme ? 0 : 70, LENT = calme ? 0 : 16;
   let x = 0, v = NORMAL, cible = NORMAL, avant = performance.now(), mx = 0, my = 0, px = 0, py = 0, sous = null;
+  let prise = null, glisse = false;
   const tour = t => {
     const dt = Math.min(t - avant, 50) / 1000; avant = t;
-    v += (cible - v) * Math.min(1, dt * 5);
     const moitie = piste.scrollWidth / 2;
-    if (moitie) x = (x + v * dt) % moitie;
+    if (!prise) {                                   /* après un lancer, l'élan retombe en douceur vers l'allure normale */
+      v += (cible - v) * Math.min(1, dt * (Math.abs(v - cible) > 120 ? 2.2 : 5));
+      x += v * dt;
+    }
+    if (moitie) x = ((x % moitie) + moitie) % moitie;
     piste.style.transform = `translate3d(${-x}px,0,0)`;
     px += (mx - px) * Math.min(1, dt * 14); py += (my - py) * Math.min(1, dt * 14);
-    puce.style.transform = `translate3d(${px + 16}px,${py + 16}px,0)`;
+    puce.style.transform = `translate3d(${px + 14}px,${py + 16}px,0)`;
     requestAnimationFrame(tour);
   };
   requestAnimationFrame(tour);
+  /* on attrape les affiches et on les tire ou on les lance, dans les deux sens */
+  car.addEventListener('dragstart', e => e.preventDefault());
+  car.addEventListener('pointerdown', e => { if (e.button) return; prise = { id: e.pointerId, x: e.clientX, d: e.clientX, t: e.timeStamp, v: 0 }; glisse = false; v = 0; });
+  addEventListener('pointermove', e => {
+    if (!prise || e.pointerId !== prise.id) return;
+    const d = e.clientX - prise.x, dt = Math.max(8, e.timeStamp - prise.t) / 1000;
+    if (!glisse && Math.abs(e.clientX - prise.d) > 6) { glisse = true; car.classList.add('tire'); puce.classList.remove('la'); }
+    x -= d; prise.v = prise.v * .4 + (-d / dt) * .6; prise.x = e.clientX; prise.t = e.timeStamp;
+  });
+  const lacher = e => {
+    if (!prise || e.pointerId !== prise.id) return;
+    v = e.timeStamp - prise.t > 90 ? 0 : Math.max(-4000, Math.min(4000, prise.v));
+    prise = null; car.classList.remove('tire');
+  };
+  addEventListener('pointerup', lacher); addEventListener('pointercancel', lacher);
+  /* pavé tactile ou molette horizontale : les affiches suivent les doigts */
+  car.addEventListener('wheel', e => {
+    const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
+    if (Math.abs(dx) <= Math.abs(e.shiftKey ? 0 : e.deltaY)) return;
+    e.preventDefault(); x += dx; v = cible;
+  }, { passive: false });
   const nommer = () => {
     const a = document.elementFromPoint(mx, my)?.closest('.carrousel a');
     if (a !== sous) { sous = a; if (a) puce.textContent = a.dataset.nom; puce.classList.toggle('la', !!a); }
@@ -49,6 +113,7 @@ if (car) {
   car.addEventListener('click', e => {
     const a = e.target.closest('a'); if (!a) return;
     e.preventDefault();
+    if (glisse) { glisse = false; return; }
     filtrer('');
     const f = document.getElementById(a.hash.slice(1));
     f.scrollIntoView({ behavior: calme ? 'auto' : 'smooth' });
@@ -99,12 +164,12 @@ const pousser = (d, s) => {
   if (force >= SEUIL) {
     parti = true;
     if (s < 0) sessionStorage.setItem('parLeBas', '1');
-    setTimeout(() => location.assign(s > 0 ? suivante.href : precedente.href), 180);
+    passer(s > 0 ? suivante.href : precedente.href, s, s > 0 ? suivante : null);
   }
 };
 addEventListener('wheel', e => {
   const s = Math.sign(e.deltaY), t = performance.now(), nouveau = t - dernier > 160 || s !== sens; dernier = t;
-  if (!s) return;
+  if (!s || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
   if (!bord(s)) { arme = false; sens = s; raz(); return; }
   if (nouveau) arme = true;              // l'élan qui a mené au bord ne compte pas
   sens = sens || s;
@@ -116,7 +181,10 @@ addEventListener('touchmove', e => {
   const y = e.touches[0].clientY, d = doigt - y; doigt = y;
   if (d && bord(Math.sign(d))) pousser(d * 2.2, Math.sign(d));
 }, { passive: true });
-addEventListener('pageshow', () => { parti = false; arme = false; raz(); });
+addEventListener('pageshow', e => {
+  parti = false; arme = false; raz();
+  if (e.persisted) { tous('.voile').forEach(v => v.remove()); sessionStorage.removeItem('voile'); racine.classList.remove('arrive', 'leve', 'bas', 'haut'); devoiler(); }
+});
 /* venu d'en bas : on arrive au pied de la section, pour continuer à remonter */
 if (sessionStorage.getItem('parLeBas')) {
   sessionStorage.removeItem('parLeBas');
@@ -157,7 +225,7 @@ new MutationObserver(() => majuscules(document.querySelector('.detail') || docum
     const milieu = (base(lignes[0]) - x + base(lignes[lignes.length - 1])) / 2;
     h.style.top = (po.clientHeight * .5 - milieu) + 'px';
   });
-  const montrer = () => { poser(); document.querySelectorAll('.poster').forEach(p => p.classList.add('pret')); };
+  const montrer = () => { poser(); devoile.then(() => requestAnimationFrame(() => document.querySelectorAll('.poster').forEach(p => p.classList.add('pret')))); };
   Promise.all([document.fonts.load('200px Playground'), document.fonts.load('200px "Pinyon Script"'), document.fonts.ready]).then(montrer, montrer);
   setTimeout(montrer, 2500); addEventListener('resize', poser); addEventListener('pageshow', () => document.fonts.ready.then(poser));
 })();
