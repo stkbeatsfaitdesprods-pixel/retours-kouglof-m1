@@ -125,7 +125,10 @@
       o.v = [(o.pos[0] - ancien[0])/dt, (o.pos[1] - ancien[1])/dt];
       while (o.hist.length && horloge - o.hist[0][2] > DUREE_TRAINE) o.hist.shift();
     }
-    return mode === 'retour' && depuis >= FIN;
+    if (mode !== 'retour' || depuis < FIN) return false;
+    mode = 'repos';                              /* arrivé : chaque morceau reprend son trait entier */
+    points.forEach(o => { o.pos = [...segments[o.seg].p[4]]; o.v = [0, 0]; o.long = 1; o.hist = []; });
+    return true;
   }
 
   function pas(x) {
@@ -134,7 +137,7 @@
     image();
     if (ensuite && mode === 'survol' && depuis > .55) { const va = ensuite; ensuite = null; location.href = va; }
     if (!fini) return requestAnimationFrame(pas);
-    tourne = false; mode = 'repos'; image();
+    tourne = false; image();
   }
   function lancer() {
     if (tourne) return;
