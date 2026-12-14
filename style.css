@@ -426,3 +426,11 @@ main h2:not(.titre),h2.intertitre.intertitre,.finale h2,.brief h2{font-size:clam
 .titre.titre .fond{padding:.12em .3em;margin:-.12em -.3em;max-width:none}
 /* Safari rogne un titre qui passe par un flou : les grands titres apparaissent sans flou */
 .js .poster h1,.js .poster.pret h1{filter:none}
+/* mots dessinés : la ligne et la largeur du texte, le dessin posé sur la ligne de base */
+mot-t{display:inline-block;position:relative;white-space:nowrap}
+mot-t::before{content:"\200b"}
+mot-v{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+mot-a{display:inline-block;width:0;height:0;position:relative;vertical-align:baseline}
+mot-a svg{position:absolute;left:0;top:-1em;height:1em;overflow:visible;fill:currentColor;max-width:none;display:block}
+.ruban mot-a svg,mot-a svg{color:inherit;height:1em}
+mot-t{text-align:left}

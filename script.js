@@ -223,12 +223,12 @@ new MutationObserver(() => majuscules(document.querySelector('.detail') || docum
     const g = document.createElement('canvas').getContext('2d');
     g.font = corps + 'px ' + getComputedStyle(h).fontFamily;
     /* vraie hauteur d'x : lue sur des lettres rondes et droites, pas sur le x, qui déborde dans cette écriture */
-    const hx = ['o', 'u', 'n', 'e'].map(c => g.measureText(c).actualBoundingBoxAscent).sort((a, b) => a - b);
+    const hx = ['o', 'u', 'n', 'e'].map(c => mesurer(g, c).actualBoundingBoxAscent).sort((a, b) => a - b);
     const x = (hx[1] + hx[2]) / 2;
     po.dataset.x = x;
     /* centrage sur l'encre réelle de chaque ligne, paraphes compris */
     lignes.forEach(l => {
-      const m = g.measureText(l.textContent);
+      const m = mesurer(g, l.textContent);
       l.style.left = (m.width / 2 - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2) + 'px';
     });
     const base = l => { const b = l.querySelector('.base'); let y = 0; for (let n = b; n && n !== h; n = n.offsetParent) y += n.offsetTop; return y; };
@@ -323,8 +323,8 @@ new MutationObserver(() => majuscules(document.querySelector('.detail') || docum
   const creux = (mot, police, large) => {
     const c = document.createElement('canvas'), h = c.getContext('2d', {willReadFrequently: true});
     const corps = parseFloat(police), marge = corps*.4;
-    h.font = police; c.width = Math.ceil(h.measureText(mot).width + marge*2); c.height = Math.ceil(corps*2);
-    h.font = police; h.fillText(mot, marge, corps);
+    h.font = police; c.width = Math.ceil(mesurer(h, mot).width + marge*2); c.height = Math.ceil(corps*2);
+    h.font = police; ecrire(h, mot, marge, corps);
     const d = h.getImageData(0, 0, Math.min(c.width, Math.ceil(large + marge)), c.height).data, w = d.length/4/c.height;
     for (let y = c.height - 1; y > corps; y--) for (let x = 0; x < w; x++) if (d[(y*w + x)*4 + 3] > 90) return y - corps;
     return 0;
@@ -333,7 +333,7 @@ new MutationObserver(() => majuscules(document.querySelector('.detail') || docum
     const c = document.createElement('canvas'), h = c.getContext('2d', {willReadFrequently: true});
     const corps = parseFloat(police), marge = Math.ceil(corps*.5);
     c.width = Math.ceil(corps*1.5) + marge; c.height = Math.ceil(corps*2);
-    h.font = police; h.fillText(mot, marge, corps);
+    h.font = police; ecrire(h, mot, marge, corps);
     const d = h.getImageData(0, 0, c.width, c.height).data;
     for (let x = 0; x < c.width; x++) for (let y = 0; y < c.height; y++) if (d[(y*c.width + x)*4 + 3] > 90) return x - marge;
     return 0;
