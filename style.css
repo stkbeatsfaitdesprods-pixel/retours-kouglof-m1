@@ -375,7 +375,7 @@ html.arrive.haut.leve::before{transform:translateY(-101%)}
 .vague{left:0;right:0;top:84%;translate:0 -50%;color:#f1eee7}
 .vague>span{display:flex;width:max-content;animation:defile 40s linear infinite}
 .vague b{display:flex}
-.vague i{display:inline-block;animation:ondule 2.8s cubic-bezier(.45,0,.55,1) infinite alternate;animation-delay:calc(var(--i)*-.13s)}
+.vague i{display:inline-block;animation:ondule 2.8s cubic-bezier(.45,0,.55,1) infinite alternate;animation-delay:calc(var(--i)*-.14s)}
 @keyframes ondule{from{transform:translateY(-.95em)}to{transform:translateY(.95em)}}
 /* all for one : le texte tourne autour de trois visages heureux ; la boîte suit la photo, recadrage compris */
 .visages{z-index:2;left:8%;top:17%;width:84%;height:66%;color:#f1eee7}
