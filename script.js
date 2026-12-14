@@ -139,15 +139,15 @@ new MutationObserver(() => majuscules(document.querySelector('.detail') || docum
     lignes.forEach(l => l.querySelector('.base') || l.append(Object.assign(document.createElement('i'), {className: 'base'})));
     h.style.fontSize = '200px'; h.style.top = '0px';
     const large = Math.max(...lignes.map(l => l.offsetWidth));
-    let corps = 200 * (po.clientWidth * (etroit ? .84 : .42)) / large;
-    corps = Math.min(corps, po.clientHeight * (etroit ? .3 : .46));
+    let corps = 200 * (po.clientWidth * (etroit ? .84 : .66)) / large;
+    corps = Math.min(corps, po.clientHeight * (etroit ? .3 : .52), 360);
     h.style.fontSize = corps + 'px';
     const g = document.createElement('canvas').getContext('2d');
     g.font = corps + 'px ' + getComputedStyle(h).fontFamily;
     const x = g.measureText('x').actualBoundingBoxAscent;
     const base = l => { const b = l.querySelector('.base'); let y = 0; for (let n = b; n && n !== h; n = n.offsetParent) y += n.offsetTop; return y; };
     const milieu = (base(lignes[0]) - x + base(lignes[lignes.length - 1])) / 2;
-    h.style.top = (po.clientHeight * (etroit ? .72 : .5) - milieu) + 'px';
+    h.style.top = (po.clientHeight * (etroit ? .64 : .56) - milieu) + 'px';
   });
   poser(); document.fonts.ready.then(poser); addEventListener('resize', poser); addEventListener('pageshow', poser);
 })();

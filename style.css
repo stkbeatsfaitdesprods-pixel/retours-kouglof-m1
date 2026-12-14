@@ -167,8 +167,8 @@ h3{font-size:36px}
 .dedans h3{font-size:clamp(44px,6vw,68px);line-height:1}
 .ruban{font-size:clamp(110px,19vw,300px);line-height:1.25}
 .etiquette{font-size:28px}
-.ecrit{display:inline-block;padding:.08em .12em;margin:-.08em -.12em;animation:ecrit 1.3s var(--va) .15s both}
-@keyframes ecrit{from{clip-path:inset(-20% 100% -20% 0)}to{clip-path:inset(-20% -10% -20% 0)}}
+.ecrit{display:inline-block;padding:.08em .12em;margin:-.08em -.12em;animation:ecrit 1.1s var(--sortie) .15s backwards}
+@keyframes ecrit{from{opacity:0;transform:translateY(.1em);filter:blur(10px)}to{opacity:1;transform:none;filter:blur(0)}}
 /* affiches d'en-tête */
 header.tete{padding-top:24px;padding-bottom:40px}
 .poster{position:relative;overflow:hidden;isolation:isolate;height:clamp(460px,calc(100svh - 130px),780px);border-radius:6px;background:var(--a);color:var(--b)}
@@ -268,24 +268,14 @@ h1.pinceau svg{width:100%}
 h1.pinceau svg.scene{position:absolute;inset:0;fill:var(--encre);overflow:visible}
 h1.pinceau.joue svg.fixe{visibility:hidden}
 .brief .grand{max-width:80%}@media(max-width:860px){.brief .grand{max-width:100%}}
-/* affiches : la typo d'un côté, les images de l'autre, jamais l'une sur l'autre */
-.poster .zone{position:absolute;left:52%;right:3%;top:12%;bottom:12%}
-.poster .zone img{filter:none}
-.poster.p-solo .zone .centre,.poster.p-conseils .zone .centre{width:100%;height:100%;object-fit:contain;left:0;top:0;translate:none}
-.poster.p-solo .zone .globe,.poster.p-conseils .zone .globe{width:100%;height:100%;left:0;right:auto;top:0;translate:none}
-.poster.p-duo .zone .cadre-croix.g{left:0;top:0;width:56%;height:64%}
-.poster.p-duo .zone .cadre-croix.d{right:0;top:36%;width:56%;height:64%}
-.poster.p-duo .zone .rond-croix{width:70%;left:50%;top:8%}
-.poster.p-duo .zone .gauche{width:58%;left:0;top:4%}
-.poster.p-duo .zone .droite{width:54%;right:0;top:44%}
-.poster.p-quatre .zone .q{width:54%;right:auto}
-.poster.p-quatre .zone .q1{left:0;top:0}.poster.p-quatre .zone .q2{left:46%;top:10%}.poster.p-quatre .zone .q3{left:2%;top:52%}.poster.p-quatre .zone .q4{left:45%;top:58%}
-.poster.p-tous .zone .photo{width:100%;height:100%;left:0;top:0;object-fit:cover}
-.poster h1,.p-tous h1{left:0;right:auto;width:52%;bottom:auto;top:0;padding:0;line-height:.48!important;text-align:center;white-space:nowrap;font-size:200px}
+/* affiches : superposition conservée, contraste par la couleur, images en dither */
+.poster.p-solo{--a:#2b2a28;--b:#f1eee7}
+.poster.p-duo{--a:#e4e0d8;--b:#171615}
+.poster.p-quatre{--a:#2b2a28;--b:#f1eee7;background-image:linear-gradient(#f1eee71a 1px,transparent 1px),linear-gradient(90deg,#f1eee71a 1px,transparent 1px)}
+.poster .obj{mix-blend-mode:normal!important;filter:none!important}
+.poster.p-solo .globe{color:#ff2500;opacity:.8}
+.poster.p-duo h1{color:#171615}
+.poster.p-quatre h1,.poster.p-tous h1,.poster.p-solo h1{color:#f1eee7}
+.poster h1,.p-tous h1{left:0;right:0;width:auto;bottom:auto;top:0;padding:0;line-height:.48!important;text-align:center;white-space:nowrap;font-size:200px}
 .poster h1 .l{display:block;width:max-content;margin:0 auto;white-space:nowrap}
 .poster h1 .base{display:inline-block;width:0;height:0;vertical-align:baseline}
-.p-duo h1,.p-quatre h1{color:#171615}
-@media(max-width:860px){
- .poster .zone{left:6%;right:6%;top:11%;bottom:46%}
- .poster h1,.p-tous h1{width:100%}
-}
