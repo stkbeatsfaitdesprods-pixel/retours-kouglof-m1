@@ -130,3 +130,24 @@ const majuscules = racine => racine.querySelectorAll('h2,h3').forEach(h => {
 });
 majuscules(document);
 new MutationObserver(() => majuscules(document.querySelector('.detail') || document)).observe(document.body, { childList: true, subtree: true });
+
+/* titres des affiches : largeur ajustée à la colonne, centrage sur la hauteur d'x */
+(() => {
+  const poser = () => document.querySelectorAll('.poster').forEach(po => {
+    const h = po.querySelector('h1'), lignes = [...h.querySelectorAll('.l')];
+    const etroit = matchMedia('(max-width:860px)').matches;
+    lignes.forEach(l => l.querySelector('.base') || l.append(Object.assign(document.createElement('i'), {className: 'base'})));
+    h.style.fontSize = '200px'; h.style.top = '0px';
+    const large = Math.max(...lignes.map(l => l.offsetWidth));
+    let corps = 200 * (po.clientWidth * (etroit ? .84 : .42)) / large;
+    corps = Math.min(corps, po.clientHeight * (etroit ? .3 : .46));
+    h.style.fontSize = corps + 'px';
+    const g = document.createElement('canvas').getContext('2d');
+    g.font = corps + 'px ' + getComputedStyle(h).fontFamily;
+    const x = g.measureText('x').actualBoundingBoxAscent;
+    const base = l => { const b = l.querySelector('.base'); let y = 0; for (let n = b; n && n !== h; n = n.offsetParent) y += n.offsetTop; return y; };
+    const milieu = (base(lignes[0]) - x + base(lignes[lignes.length - 1])) / 2;
+    h.style.top = (po.clientHeight * (etroit ? .72 : .5) - milieu) + 'px';
+  });
+  poser(); document.fonts.ready.then(poser); addEventListener('resize', poser); addEventListener('pageshow', poser);
+})();

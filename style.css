@@ -268,3 +268,24 @@ h1.pinceau svg{width:100%}
 h1.pinceau svg.scene{position:absolute;inset:0;fill:var(--encre);overflow:visible}
 h1.pinceau.joue svg.fixe{visibility:hidden}
 .brief .grand{max-width:80%}@media(max-width:860px){.brief .grand{max-width:100%}}
+/* affiches : la typo d'un côté, les images de l'autre, jamais l'une sur l'autre */
+.poster .zone{position:absolute;left:52%;right:3%;top:12%;bottom:12%}
+.poster .zone img{filter:none}
+.poster.p-solo .zone .centre,.poster.p-conseils .zone .centre{width:100%;height:100%;object-fit:contain;left:0;top:0;translate:none}
+.poster.p-solo .zone .globe,.poster.p-conseils .zone .globe{width:100%;height:100%;left:0;right:auto;top:0;translate:none}
+.poster.p-duo .zone .cadre-croix.g{left:0;top:0;width:56%;height:64%}
+.poster.p-duo .zone .cadre-croix.d{right:0;top:36%;width:56%;height:64%}
+.poster.p-duo .zone .rond-croix{width:70%;left:50%;top:8%}
+.poster.p-duo .zone .gauche{width:58%;left:0;top:4%}
+.poster.p-duo .zone .droite{width:54%;right:0;top:44%}
+.poster.p-quatre .zone .q{width:54%;right:auto}
+.poster.p-quatre .zone .q1{left:0;top:0}.poster.p-quatre .zone .q2{left:46%;top:10%}.poster.p-quatre .zone .q3{left:2%;top:52%}.poster.p-quatre .zone .q4{left:45%;top:58%}
+.poster.p-tous .zone .photo{width:100%;height:100%;left:0;top:0;object-fit:cover}
+.poster h1,.p-tous h1{left:0;right:auto;width:52%;bottom:auto;top:0;padding:0;line-height:.48!important;text-align:center;white-space:nowrap;font-size:200px}
+.poster h1 .l{display:block;width:max-content;margin:0 auto;white-space:nowrap}
+.poster h1 .base{display:inline-block;width:0;height:0;vertical-align:baseline}
+.p-duo h1,.p-quatre h1{color:#171615}
+@media(max-width:860px){
+ .poster .zone{left:6%;right:6%;top:11%;bottom:46%}
+ .poster h1,.p-tous h1{width:100%}
+}
