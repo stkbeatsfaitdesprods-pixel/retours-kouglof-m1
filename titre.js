@@ -100,13 +100,12 @@
   const polaire = o => { const c = [o.p[4][0], o.p[4][1]]; o.c = c; o.a = Math.atan2(c[1]-C[1], c[0]-C[0]); o.r = Math.hypot(c[0]-C[0], c[1]-C[1]); return o; };
   depart.forEach(polaire); arrivee.forEach(polaire);
   depart.sort((a, b) => a.a - b.a); arrivee.sort((a, b) => a.a - b.a);
-  const antihoraire = (de, a) => -(((de - a) % (2*Math.PI) + 2*Math.PI) % (2*Math.PI));
-  let decalage = 0, pire = 99;
-  for (let k = 0; k < N; k++) { const m = Math.max(...depart.map((a, i) => -antihoraire(a.a, arrivee[(i + k) % N].a))); if (m < pire) { pire = m; decalage = k; } }
+  const court = x => x - 2*Math.PI*Math.round(x/(2*Math.PI));
+  let decalage = 0, pire = 1e9;
+  for (let k = 0; k < N; k++) { const s = depart.reduce((s, a, i) => s + (court(arrivee[(i + k) % N].a - a.a) + .7)**2, 0); if (s < pire) { pire = s; decalage = k; } }
   const tournerV = (x, y, g) => [x*Math.cos(g) - y*Math.sin(g), x*Math.sin(g) + y*Math.cos(g)];
-  const paires = depart.map((a, i) => { const b = arrivee[(i + decalage) % N]; let d = antihoraire(a.a, b.a);
+  const paires = depart.map((a, i) => { const b = arrivee[(i + decalage) % N], d = court(b.a - a.a);
     const v = [a.p[0][0]-a.c[0], a.p[0][1]-a.c[1]], ecart = k => Math.hypot(v[0]-(b.p[k][0]-b.c[0]), v[1]-(b.p[k][1]-b.c[1]));
-    if (d > -.35) d -= 2*Math.PI;
     return {a, b: ecart(0) > ecart(8) ? {...b, p: [...b.p].reverse()} : b, d, h: hasard(i), h2: hasard(i + 99)}; });
   const boite = P => P.reduce((b, p) => [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])], [1e9, 1e9, -1e9, -1e9]);
   let lettres = traces.filter((o, i) => !pris(i)).map(o => ({traits: o.traits, b: boite(o.traits.flat())}));
@@ -124,7 +123,7 @@
   /* la matière bouillonne : les bords ne sont jamais tout à fait immobiles */
   const vit = (p, t, amp) => [p[0] + amp*(Math.sin(p[1]*.23 + t*3) + .4*Math.sin(p[0]*.41 - t*2.2)), p[1] + amp*(Math.sin(p[0]*.19 - t*2.7) + .4*Math.sin(p[1]*.37 + t*1.9))];
 
-  const TORD = .4, ECLATE = 1.15, POSE = 3.5, FIN = 4.35;
+  const TORD = .4, ECLATE = 1.15, POSE = 3.9, FIN = 4.75;
   /* un seul angle, continu : il monte dans le sens horaire puis repart dans l'autre sans jamais s'arrêter net */
   const pivot = t => .032*elanH(borne((t - TORD)/.85)) - .15*elanH(borne((t - 1.02)/.85));
   /* la torsion d'élan : la forme tourne un peu dans le sens horaire, davantage sur les bords */
@@ -155,7 +154,7 @@
   /* le kouglof : du centre vers chaque départ de trait, en anti-horaire */
   const jets = plume.map(o => {
     const d0 = point(o.P, o.S, o.de), r = Math.hypot(d0[0]-C[0], d0[1]-C[1]), an = angle(d0);
-    const c1 = [C[0] + Math.cos(an + 1.15)*r*.45, C[1] + Math.sin(an + 1.15)*r*.45], c2 = [C[0] + Math.cos(an + .55)*r*.95, C[1] + Math.sin(an + .55)*r*.95];
+    const c1 = [C[0] + Math.cos(an + .5)*r*.4, C[1] + Math.sin(an + .5)*r*.4], c2 = [C[0] + Math.cos(an + .2)*r*.85, C[1] + Math.sin(an + .2)*r*.85];
     const vole = chemin(courbe(C, c1, c2, d0, 24)), suite = Array.from({length: 25}, (_, k) => point(o.P, o.S, o.de + o.l*k/24));
     return {route: chemin(vole.pts.concat(suite.slice(1))), envol: vole.l, w: o.w, debut: .2 + o.retard*.4};
   });
@@ -182,7 +181,15 @@
       m.restore();
     }
     /* 2. pendant que les dernières gouttes arrivent, il éclate et se recompose en anti-horaire */
-    if (relais > 0) paires.forEach(({a, b, d, h}) => {
+    const ou = ({a, b, d, h}, s) => {             /* le centre d'un morceau à l'instant s */
+      const w01 = retour(borne((s - ECLATE - h*.12)/(POSE - ECLATE - .12))), c0 = torsion(a.p[4], pivot(s)), r0 = Math.hypot(c0[0]-C[0], c0[1]-C[1]);
+      const ang = angle(c0) + (d - pivot(s))*w01, rad = mix(r0, b.r, w01) + Math.sin(w01*Math.PI)*(2 + 9*h);
+      return [C[0] + Math.cos(ang)*rad, C[1] + Math.sin(ang)*rad];
+    };
+    if (relais > 0) paires.forEach(o => {
+      const {a, b, d, h} = o;
+      let q = ou(o, t);
+      for (let k = 1; k <= 9; k++) { const p2 = ou(o, Math.max(ECLATE, t - .05*k)); ligne([vit(q, t, amp), vit(p2, t, amp)], mix(a.w, b.w, .5)*(.72 - .062*k)*relais); q = p2; }
       const w01 = retour(borne((t - ECLATE - h*.12)/(POSE - ECLATE - .12))), envol = Math.sin(w01*Math.PI);
       const P0 = a.p.map(p => torsion(p, tord)), c0 = P0[4], a0 = angle(c0), r0 = Math.hypot(c0[0]-C[0], c0[1]-C[1]);
       const ang = a0 + (d - tord)*w01, rad = mix(r0, b.r, w01) + envol*(2 + 9*h);
@@ -191,15 +198,15 @@
         const q = b.p[k];
         return vit([px + mix(p[0]-c0[0], q[0]-b.c[0], w01)*court, py + mix(p[1]-c0[1], q[1]-b.c[1], w01)*court], t, amp);
       });
-      ligne(P, mix(a.w, b.w, w01)*(1 + .35*envol)*doux(borne(relais*1.5)));
+      ligne(P, mix(a.w, b.w, w01)*(1 + .08*envol)*doux(borne(relais*1.5)));
     });
     /* les autres lettres s'écrivent : les gouttes entrent dans le champ pendant que le kouglof se désintègre */
-    for (const g of gouttes) goutteEnVol(g.route, g.envol, g.debut, POSE - .45 - g.debut, .85, EP, t, amp);
+    for (const g of gouttes) goutteEnVol(g.route, g.envol, g.debut, POSE - .5 - g.debut, 1, EP, t, amp);
     if (pose > 0) { m.globalAlpha = borne(pose*2); m.font = POLICE; glyphes.forEach(g => m.fillText(g.c, g.x, g.base)); }
     m.globalAlpha = 1;
     const plein = Math.sin(Math.PI*borne((t - ECLATE + .2)/(POSE - ECLATE + .2)))**2;   /* la matière s'épaissit puis s'affine, sans palier */
     const lie = Math.sin(Math.PI*borne((t - .25)/1.5))**2*.08;
-    rendre(mix(.7 + lie + .55*plein, .22, pose));
+    rendre(mix(.68 + lie + .24*plein, .22, pose));
   }
   let avant, t = 0;
   const fin = () => { removeEventListener('resize', fin); h.classList.remove('joue'); toile.style.transition = 'opacity .25s linear'; toile.style.opacity = 0; setTimeout(() => toile.remove(), 300); };
