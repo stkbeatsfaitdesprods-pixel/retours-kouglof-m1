@@ -157,7 +157,7 @@
     const n = Math.max(2, Math.ceil((tete - queue)/1.3)), P = Array.from({length: n + 1}, (_, k) => point(route.pts, route.S, mix(queue, tete, k/n)));
     for (let k = 0; k < n; k++) {
       const s = mix(queue, tete, (k + .5)/n), libre = borne((envol - s)/5);        /* dans la traînée : grasse près de la tête, effilée derrière */
-      ligne([vit(P[k], t, amp), vit(P[k+1], t, amp)], w*mix(1, .25 + .9*(k + 1)/n, libre));
+      const bout = borne((k + 1)/n/.28); ligne([vit(P[k], t, amp), vit(P[k+1], t, amp)], w*mix(1, .5 + .6*bout*bout*(3 - 2*bout), libre));
     }
     const q = vit(P[n], t, amp); if (x < 1) goutte(q[0], q[1], w*(.95 - .4*borne((x - .75)/.25)));
   }
@@ -198,7 +198,7 @@
     if (relais > 0) paires.forEach(o => {
       const {a, b, d, h} = o;
       let q = ou(o, t);
-      for (let k = 1; k <= 9; k++) { const p2 = ou(o, Math.max(ECLATE, t - .05*k)); ligne([vit(q, t, amp), vit(p2, t, amp)], mix(a.w, b.w, .5)*(.72 - .062*k)*relais); q = p2; }
+      for (let k = 1; k <= 9; k++) { const p2 = ou(o, Math.max(ECLATE, t - .05*k)); ligne([vit(q, t, amp), vit(p2, t, amp)], mix(a.w, b.w, .5)*(k < 7 ? .78 : k < 8 ? .66 : .5)*relais); q = p2; }
       const w01 = retour(borne((t - ECLATE - h*.12)/(POSE - ECLATE - .12))), envol = Math.sin(w01*Math.PI);
       const P0 = a.p.map(p => torsion(p, tord)), c0 = P0[4], a0 = angle(c0), r0 = Math.hypot(c0[0]-C[0], c0[1]-C[1]);
       const ang = a0 + (d - tord)*w01, rad = mix(r0, b.r, w01) + envol*(2 + 9*h);

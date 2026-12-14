@@ -48,17 +48,18 @@
   }
   /* les points */
   const centre = [(x0 + x1)/2, (y0 + y1)/2], large = x1 - x0, haute = y1 - y0;
-  const points = segments.map((s, i) => ({i, seg: i, pos: [...s.p[4]], long: 1, hist: [], de: null, v: [0, 0],
+  const points = segments.map((s, i) => ({i, seg: i, pos: [...s.p[8]], v: [0, 0], trace: [],
     f: [.55 + .7*hasard(i), .45 + .8*hasard(i + 7), 1 + .7*hasard(i + 13), .9 + .7*hasard(i + 29)], q: [tau*hasard(i + 41), tau*hasard(i + 53), tau*hasard(i + 67), tau*hasard(i + 71)]}));
   const errance = (o, t) => [centre[0] + large*(.3*Math.sin(o.f[0]*t + o.q[0]) + .08*Math.sin(o.f[2]*t + o.q[1])),
                              centre[1] + haute*(.3*Math.sin(o.f[1]*t + o.q[2]) + .08*Math.sin(o.f[3]*t + o.q[3]))];
-  const bezier = (ax, ay, bx, by) => x => { if (x <= 0) return 0; if (x >= 1) return 1; let a = 0, b = 1, u = x;
-    for (let i = 0; i < 20; i++) { u = (a + b)/2; const v = 3*u*(1-u)*(1-u)*ax + 3*u*u*(1-u)*bx + u*u*u; v < x ? a = u : b = u; }
-    return 3*u*(1-u)*(1-u)*ay + 3*u*u*(1-u)*by + u*u*u; };
-  const file = bezier(.4, 0, .25, 1), lent = bezier(.45, 0, .3, 1);
-  function chemin(pts) { const S = [0]; for (let k = 1; k < pts.length; k++) S.push(S[k-1] + Math.hypot(pts[k][0]-pts[k-1][0], pts[k][1]-pts[k-1][1])); return {pts, S, l: S[S.length-1]}; }
-  const DUREE = .85, QUEUE = .6, DUREE_TRAINE = 1.05, FIN = .22 + DUREE + QUEUE;
+  /* chaque point garde sa trace : ce qu'on voit de lui. Au repos, c'est son morceau de trait ; en mouvement, sa traînée.
+     On ne remplace jamais l'image : on change seulement où va la tête, donc on peut interrompre à tout instant sans coupure. */
+  const DUREE = .75, T2 = .45, LACHE = .8;
   let mode = 'repos', depuis = 0, horloge = 0, avant, tourne = false, ensuite = null, matiere = 0;
+  const entier = o => { const P = segments[o.seg].p; o.pos = [...P[8]]; o.v = [0, 0]; o.trace = P.map(q => ({x: q[0], y: q[1], t: 0, fixe: true, s: segments[o.seg].w})); };
+  const lisse = x => x*x*(3 - 2*x);
+  /* la vie d'une trace : 1 = pleine, 0 = disparue */
+  const vie = e => e.fixe ? 1 : 1 - Math.max(0, horloge - e.t)/DUREE;
 
   /* chaque trait est pris par le point libre le plus proche, qui le commence par son bout le plus proche */
   function viser() {
@@ -69,40 +70,33 @@
       libres.delete(o);
       const loin = q => Math.hypot(o.pos[0] - q[0], o.pos[1] - q[1]);
       const P = loin(s.p[0]) <= loin(s.p[8]) ? s.p : [...s.p].reverse(), d0 = P[0];
-      const t = [P[1][0] - d0[0], P[1][1] - d0[1]], n = Math.hypot(t[0], t[1]) || 1, dist = loin(d0);
-      const c1 = [o.pos[0] + o.v[0]*.12, o.pos[1] + o.v[1]*.12], c2 = [d0[0] - t[0]/n*dist*.35, d0[1] - t[1]/n*dist*.35];
-      const vole = Array.from({length: 21}, (_, k) => { const u = k/20, v = 1 - u; return [0, 1].map(x => v*v*v*o.pos[x] + 3*v*v*u*c1[x] + 3*v*u*u*c2[x] + u*u*u*d0[x]); });
-      o.seg = i; o.envol = chemin(vole).l; o.route = chemin(vole.concat(P.slice(1))); o.retard = hasard(i + 3)*.22; o.long = 0;
+      const dir = [P[1][0] - d0[0], P[1][1] - d0[1]], n = Math.hypot(dir[0], dir[1]) || 1;
+      const S = [0]; for (let k = 1; k < P.length; k++) S.push(S[k-1] + Math.hypot(P[k][0]-P[k-1][0], P[k][1]-P[k-1][1]));
+      const T = .55 + .3*hasard(i + 3), elan = Math.min(7, S[8]/T2*T/3);
+      o.seg = i;                                  /* la courbe part à la vitesse actuelle et arrive à celle du tracé : aucune cassure */
+      o.route = {P, S, T, a: [...o.pos], b: [o.pos[0] + o.v[0]*T/3, o.pos[1] + o.v[1]*T/3], c: [d0[0] - dir[0]/n*elan, d0[1] - dir[1]/n*elan], d: d0};
     });
+  }
+  /* ce qui était dessiné se libère peu à peu, du début vers la fin : le trait se défait au lieu de disparaître */
+  function lacher() {
+    for (const o of points) { const f = o.trace.filter(e => e.fixe); f.forEach((e, k) => { e.fixe = false; e.t = horloge + LACHE*(k + 1)/f.length; }); }
   }
 
   function image() {
     m.setTransform(E, 0, 0, E, -vue.x*E, -vue.y*E); m.clearRect(vue.x, vue.y, vue.w, vue.h);
     m.lineCap = m.lineJoin = 'round'; m.strokeStyle = m.fillStyle = '#000';
-    const trait = (a, b, w) => { m.lineWidth = w; m.beginPath(); m.moveTo(a[0], a[1]); m.lineTo(b[0], b[1]); m.stroke(); };
-    const rond = (q, r) => { m.beginPath(); m.arc(q[0], q[1], r, 0, 7); m.fill(); };
+    /* épaisse presque jusqu'au bout : elle ne s'affine que dans son dernier quart, et reste arrondie */
+    const large = e => { const v = vie(e); if (v <= 0) return 0; const g = e.fixe ? 0 : lisse(borne((horloge - e.t)/.2));
+      return e.s*(1 + .1*g)*(.45 + .55*lisse(borne(v/.25))); };
     for (const o of points) {
-      const s = segments[o.seg];
-      for (let k = 1; k < o.hist.length; k++) {
-        const jeune = 1 - (horloge - o.hist[k][2])/DUREE_TRAINE;
-        if (jeune > 0) trait(o.hist[k-1], o.hist[k], .5 + 2.1*jeune);
-      }
-      if (mode === 'retour') {                   /* la goutte file et dessine son bout, traînée grasse derrière */
-        const x = (depuis - o.retard)/DUREE;
-        if (x <= 0) { rond(o.pos, 2.1); continue; }
-        const tete = o.route.l*file(borne(x)), queue = Math.min(o.envol, o.route.l*file(borne(x - QUEUE/DUREE)));
-        const n = Math.max(2, Math.ceil((tete - queue)/1.2)), Q = Array.from({length: n + 1}, (_, k) => point(o.route.pts, o.route.S, mix(queue, tete, k/n)));
-        for (let k = 0; k < n; k++) { const libre = borne((o.envol - mix(queue, tete, (k + .5)/n))/4); trait(Q[k], Q[k+1], s.w*mix(1, .1 + .62*(k + 1)/n, libre)); }
-        if (x < 1) rond(Q[n], s.w*(.8 - .3*borne((x - .7)/.3)));
-      } else {                                   /* le morceau se ramasse en point et vagabonde */
-        const dx = o.pos[0] - s.p[4][0], dy = o.pos[1] - s.p[4][1];
-        m.lineWidth = s.w*(1 - .1*matiere); m.beginPath();
-        s.p.forEach((q, k) => { const x = s.p[4][0] + (q[0] - s.p[4][0])*o.long + dx, y = s.p[4][1] + (q[1] - s.p[4][1])*o.long + dy; k ? m.lineTo(x, y) : m.moveTo(x, y); }); m.stroke();
-        if (o.long < .6) rond(o.pos, s.w/2 + (1.8 - s.w/2)*(1 - o.long/.6));
+      for (let k = 1; k < o.trace.length; k++) {
+        const a = o.trace[k-1], b = o.trace[k], wa = large(a), wb = large(b);
+        if (!wa || !wb) continue;
+        m.lineWidth = (wa + wb)/2; m.beginPath(); m.moveTo(a.x, a.y); m.lineTo(b.x, b.y); m.stroke();
       }
     }
     gl.bindTexture(gl.TEXTURE_2D, source); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, masque);
-    const sig = (.45 + (mode === 'retour' ? .08 : .22)*matiere)*E*2;
+    const sig = (.45 + .2*matiere)*E*2;
     passe(flou, source, cibles[0].f, masque.width, masque.height, false, [sig/masque.width, 0]);
     passe(flou, cibles[0].t, cibles[1].f, masque.width, masque.height, false, [0, sig/masque.height]);
     passe(seuil, cibles[1].t, null, toile.width, toile.height, true);
@@ -110,24 +104,30 @@
 
   function avancer(dt) {
     horloge += dt; depuis += dt;
-    const voulu = mode === 'survol' ? 1 : mode === 'retour' ? 1 - borne((depuis - .8)/.7) : 0;
-    matiere += (voulu - matiere)*Math.min(1, dt*(mode === 'survol' ? 2.2 : 5));
+    matiere += ((mode === 'survol' ? 1 : 0) - matiere)*Math.min(1, dt*3.5);
+    let arrives = true;
     for (const o of points) {
-      const ancien = o.pos;
-      if (mode === 'survol') {
-        const u = lent(borne(depuis/1.5)), c = errance(o, horloge);
-        o.pos = [mix(o.de[0], c[0], u), mix(o.de[1], c[1], u)];
-        o.long = o.long0*(1 - lent(borne(depuis/1.1)));
-        o.hist.push([o.pos[0], o.pos[1], horloge]);
+      const ancien = o.pos; let fixe = false;
+      if (mode === 'survol') {                    /* un ressort vers une cible qui se promène : départ et arrêt toujours doux */
+        const c = errance(o, horloge);
+        o.v = [o.v[0] + ((c[0] - o.pos[0])*9 - o.v[0]*4.5)*dt, o.v[1] + ((c[1] - o.pos[1])*9 - o.v[1]*4.5)*dt];
+        o.pos = [o.pos[0] + o.v[0]*dt, o.pos[1] + o.v[1]*dt];
       } else if (mode === 'retour') {
-        o.pos = point(o.route.pts, o.route.S, o.route.l*file(borne((depuis - o.retard)/DUREE)));
+        const r = o.route;
+        if (depuis <= r.T) { const u = depuis/r.T, v = 1 - u; o.pos = [0, 1].map(x => v*v*v*r.a[x] + 3*v*v*u*r.b[x] + 3*v*u*u*r.c[x] + u*u*u*r.d[x]); }
+        else { const x = borne((depuis - r.T)/T2); o.pos = point(r.P, r.S, r.S[8]*(x + x*x - x*x*x)); fixe = true; }
+        if (depuis < r.T + T2) arrives = false;
+        o.v = [(o.pos[0] - ancien[0])/dt, (o.pos[1] - ancien[1])/dt];
       }
-      o.v = [(o.pos[0] - ancien[0])/dt, (o.pos[1] - ancien[1])/dt];
-      while (o.hist.length && horloge - o.hist[0][2] > DUREE_TRAINE) o.hist.shift();
+      const dernier = o.trace[o.trace.length - 1];
+      if (mode !== 'repos' && !(dernier && dernier.fixe && Math.hypot(dernier.x - o.pos[0], dernier.y - o.pos[1]) < .05))
+        o.trace.push({x: o.pos[0], y: o.pos[1], t: horloge, fixe, s: segments[o.seg].w});
+      while (o.trace.length && vie(o.trace[0]) <= 0) o.trace.shift();
+      if (o.trace.some(e => !e.fixe)) arrives = false;
     }
-    if (mode !== 'retour' || depuis < FIN) return false;
-    mode = 'repos';                              /* arrivé : chaque morceau reprend son trait entier */
-    points.forEach(o => { o.pos = [...segments[o.seg].p[4]]; o.v = [0, 0]; o.long = 1; o.hist = []; });
+    if (mode !== 'retour' || !arrives) return false;
+    mode = 'repos';
+    points.forEach(entier);
     return true;
   }
 
@@ -141,23 +141,19 @@
   }
   function lancer() {
     if (tourne) return;
-    placer(); horloge = 0; matiere = 0; points.forEach(o => { o.hist = []; });
-    lien.classList.add('vivant'); tourne = true; avant = undefined; requestAnimationFrame(pas);
+    placer(); lien.classList.add('vivant'); tourne = true; avant = undefined; requestAnimationFrame(pas);
   }
   function entrer() {
     if (mode === 'survol') return;
-    lancer();
-    if (mode === 'retour') points.forEach(o => { o.long = depuis - o.retard >= DUREE ? 1 : 0; });
-    mode = 'survol'; depuis = 0;
-    points.forEach(o => { o.de = [...o.pos]; o.long0 = o.long; });
+    lancer(); lacher(); mode = 'survol'; depuis = 0;
   }
   function sortir() {
     if (mode !== 'survol') return;
     viser(); mode = 'retour'; depuis = 0; ensuite = null;
   }
-  function reposer() { mode = 'repos'; tourne = false; ensuite = null; matiere = 0; points.forEach(o => { o.seg = o.i; o.pos = [...segments[o.i].p[4]]; o.v = [0, 0]; o.long = 1; o.hist = []; }); placer(); image(); lien.classList.add('vivant'); }
+  function reposer() { mode = 'repos'; ensuite = null; matiere = 0; points.forEach(o => { o.seg = o.i; entier(o); }); placer(); image(); lien.classList.add('vivant'); }
   /* à l'arrivée sur une page : les points sont éparpillés et dessinent le kouglof */
-  function apparaitre() { reposer(); lancer(); points.forEach(o => { o.pos = errance(o, 4); }); viser(); mode = 'retour'; depuis = 0; matiere = 1; }
+  function apparaitre() { reposer(); points.forEach(o => { o.pos = errance(o, 4); o.v = [0, 0]; o.trace = []; }); viser(); mode = 'retour'; depuis = 0; image(); lancer(); }
   lien.addEventListener('pointerenter', entrer);
   lien.addEventListener('pointerleave', sortir);
   lien.addEventListener('focus', entrer); lien.addEventListener('blur', sortir);
