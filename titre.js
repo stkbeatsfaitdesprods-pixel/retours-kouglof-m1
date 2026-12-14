@@ -150,7 +150,6 @@
           return vit([px + mix(p[0]-c0[0], q[0]-b.c[0], w01)*court, py + mix(p[1]-c0[1], q[1]-b.c[1], w01)*court], t, amp);
         });
         ligne(P, mix(a.w, b.w, w01)*(1 + .35*envol));
-        if (i % 3 === 0) { const jet = borne((t - ECLATE - h*.2)/.8); if (jet > 0 && jet < 1) goutte(C[0] + Math.cos(a0 - 1.8*jet)*(r0 + 17*Math.sin(jet*Math.PI)), C[1] + Math.sin(a0 - 1.8*jet)*(r0 + 13*Math.sin(jet*Math.PI)), 2.4*Math.sin(jet*Math.PI)); }
       });
     }
     /* les autres lettres entrent dans le champ pendant que le kouglof se désintègre */
@@ -160,8 +159,6 @@
       const ou = u => [(1-u)*(1-u)*o.dep[0] + 2*u*(1-u)*o.ctrl[0] + u*u*o.c[0], (1-u)*(1-u)*o.dep[1] + 2*u*(1-u)*o.ctrl[1] + u*u*o.c[1]];
       const [x1, y1] = ou(u), tourne = .75*v*v;
       o.traits.forEach(Q => ligne(Q.map(p => { const r = tournerV(p[0]-o.c[0], p[1]-o.c[1], tourne); return vit([x1 + r[0], y1 + r[1]], t, amp); }), 6.2*(1 + .2*v)));
-      /* traînée de gouttes dans le sillage */
-      for (let k = 1; k <= 3; k++) { const q = ou(Math.max(0, u - k*.07*Math.min(1, v*2))); if (v > .06) goutte(q[0], q[1], (4.4 - k)*Math.min(1, v*2.5)); }
     });
     const plein = Math.sin(Math.PI*borne((t - ECLATE + .2)/(POSE - ECLATE + .2)))**2;   /* la matière s'épaissit puis s'affine, sans palier */
     rendre(mix(.7 + .55*plein, .45, calme));
