@@ -145,9 +145,14 @@ new MutationObserver(() => majuscules(document.querySelector('.detail') || docum
     const g = document.createElement('canvas').getContext('2d');
     g.font = corps + 'px ' + getComputedStyle(h).fontFamily;
     const x = g.measureText('x').actualBoundingBoxAscent;
+    /* centrage sur l'encre réelle de chaque ligne, paraphes compris */
+    lignes.forEach(l => {
+      const m = g.measureText(l.textContent);
+      l.style.left = (m.width / 2 - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2) + 'px';
+    });
     const base = l => { const b = l.querySelector('.base'); let y = 0; for (let n = b; n && n !== h; n = n.offsetParent) y += n.offsetTop; return y; };
     const milieu = (base(lignes[0]) - x + base(lignes[lignes.length - 1])) / 2;
-    h.style.top = (po.clientHeight * (etroit ? .64 : .56) - milieu) + 'px';
+    h.style.top = (po.clientHeight * .5 - milieu) + 'px';
   });
   poser(); document.fonts.ready.then(poser); addEventListener('resize', poser); addEventListener('pageshow', poser);
 })();
