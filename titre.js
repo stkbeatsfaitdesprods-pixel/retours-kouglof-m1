@@ -1,5 +1,5 @@
-/* le titre, d'après la référence : des éclaboussures de pâte dessinent le kouglof, la matière vit et tourne,
-   éclate en gouttes, puis les gouttes tournoient et gonflent en D A et G A ; les autres lettres se tracent */
+/* le titre : une plume de pâte dessine le kouglof en anti-horaire, il se tord un instant dans le sens horaire,
+   puis tout éclate et s'écrit d'un seul élan en anti-horaire */
 (() => {
   const h = document.querySelector('h1.pinceau');
   if (!h) return;
@@ -59,57 +59,71 @@
   }
   const C = TITRE.c, N = 46;
   const depart = morceaux(TITRE.k, i => TITRE.e[i], N), arrivee = morceaux(TITRE.d, () => 6.2, N);
-  const polaire = o => { const c = [o.p[4][0], o.p[4][1]]; o.c = c; o.a = Math.atan2(c[1]-C[1], (c[0]-C[0])*.8); o.r = Math.hypot(c[0]-C[0], c[1]-C[1]); return o; };
+  const polaire = o => { const c = [o.p[4][0], o.p[4][1]]; o.c = c; o.a = Math.atan2(c[1]-C[1], c[0]-C[0]); o.r = Math.hypot(c[0]-C[0], c[1]-C[1]); return o; };
   depart.forEach(polaire); arrivee.forEach(polaire);
   depart.sort((a, b) => a.a - b.a); arrivee.sort((a, b) => a.a - b.a);
-  const paires = depart.map((a, i) => { const b = arrivee[i];
-    const sens = Math.hypot(a.p[0][0]-a.c[0]-(b.p[0][0]-b.c[0]), a.p[0][1]-a.c[1]-(b.p[0][1]-b.c[1])) > Math.hypot(a.p[0][0]-a.c[0]-(b.p[8][0]-b.c[0]), a.p[0][1]-a.c[1]-(b.p[8][1]-b.c[1]));
-    return {a, b: sens ? {...b, p: [...b.p].reverse()} : b, h: hasard(i), h2: hasard(i + 99)}; });
-  const autres = TITRE.a.map(P => ({P, l: long(P)}));
+  const antihoraire = (de, a) => -(((de - a) % (2*Math.PI) + 2*Math.PI) % (2*Math.PI));
+  let decalage = 0, pire = 99;
+  for (let k = 0; k < N; k++) { const m = Math.max(...depart.map((a, i) => -antihoraire(a.a, arrivee[(i + k) % N].a))); if (m < pire) { pire = m; decalage = k; } }
+  const tournerV = (x, y, g) => [x*Math.cos(g) - y*Math.sin(g), x*Math.sin(g) + y*Math.cos(g)];
+  const paires = depart.map((a, i) => { const b = arrivee[(i + decalage) % N], d = antihoraire(a.a, b.a);
+    const v = tournerV(a.p[0][0]-a.c[0], a.p[0][1]-a.c[1], d), ecart = k => Math.hypot(v[0]-(b.p[k][0]-b.c[0]), v[1]-(b.p[k][1]-b.c[1]));
+    return {a, b: ecart(0) > ecart(8) ? {...b, p: [...b.p].reverse()} : b, d, h: hasard(i), h2: hasard(i + 99)}; });
+  const aire = P => P.reduce((s, p, i) => { const q = P[(i+1) % P.length]; return s + p[0]*q[1] - q[0]*p[1]; }, 0)/2;
+  const autres = TITRE.a.map(Q => aire(Q) > 8 ? [...Q].reverse() : Q).map(P => ({P, l: long(P)}));
 
   function ligne(P, w) { m.lineWidth = w; m.beginPath(); P.forEach((p, i) => i ? m.lineTo(p[0], p[1]) : m.moveTo(p[0], p[1])); if (P.length === 1) m.lineTo(P[0][0] + .01, P[0][1]); m.stroke(); }
   function goutte(x, y, r) { if (r <= .1) return; m.beginPath(); m.arc(x, y, r, 0, 7); m.fill(); }
   /* la matière bouillonne : les bords ne sont jamais tout à fait immobiles */
   const vit = (p, t, amp) => [p[0] + amp*(Math.sin(p[1]*.23 + t*8.5) + .5*Math.sin(p[0]*.41 - t*6)), p[1] + amp*(Math.sin(p[0]*.19 - t*7.5) + .5*Math.sin(p[1]*.37 + t*5))];
 
-  const ECLATE = 1.75, VOL = 2.15, POSE = 3.2, FIN = 4.3;
+  const DESSIN = 2.3, ECLATE = 2.8, POSE = 4.2, FIN = 5.3;
+  /* la torsion d'élan : la forme tourne un peu dans le sens horaire, davantage sur les bords */
+  const torsion = (p, k) => { const x = p[0]-C[0], y = p[1]-C[1], r = Math.hypot(x, y), v = tournerV(x, y, k*(.2 + .016*r)); return [C[0] + v[0]*(1 + .09*k), C[1] + v[1]*(1 - .07*k)]; };
+  /* la plume : un trait après l'autre, en tournant en anti-horaire depuis le haut */
+  const tau = 2*Math.PI, angle = p => Math.atan2(p[1]-C[1], p[0]-C[0]);
+  const plume = TITRE.k.map((Q, i) => {
+    let tourne = 0; for (let k = 1; k < Q.length; k++) { let d = angle(Q[k]) - angle(Q[k-1]); d -= tau*Math.round(d/tau); tourne += d; }
+    const P = (Math.abs(tourne) > .25 ? tourne > 0 : Q[0][1] > Q[Q.length-1][1]) ? [...Q].reverse() : Q;
+    const S = [0]; for (let k = 1; k < P.length; k++) S.push(S[k-1] + Math.hypot(P[k][0]-P[k-1][0], P[k][1]-P[k-1][1]));
+    const milieu = point(P, S, S[S.length-1]/2);
+    return {P, S, l: S[S.length-1], w: TITRE.e[i], rang: ((-Math.PI/2 + .6 - angle(milieu)) % tau + tau) % tau};
+  }).sort((a, b) => a.rang - b.rang);
+  const encre = plume.reduce((s, o) => s + o.l, 0);
   function image(t) {
     m.setTransform(E, 0, 0, E, -vue.x*E, -vue.y*E);
     m.clearRect(vue.x, vue.y, vue.w, vue.h); m.lineCap = m.lineJoin = 'round'; m.strokeStyle = m.fillStyle = '#000';
     const calme = borne((t - (FIN - .9))/.8), amp = .75*(1 - calme);
-    paires.forEach(({a, b, h, h2}, i) => {
-      /* 1. les éclaboussures se posent en faisant le tour */
-      const tour = (a.a + Math.PI)/(2*Math.PI), ne = tour*.72 + h*.16, g = borne((t - ne)/.42);
-      if (g <= 0) return;
-      /* 3. puis la matière éclate, 4. tournoie et se recompose */
-      const e = doux(borne((t - ECLATE - h*.18)/.42)), v = borne((t - VOL - h2*.22)/(POSE - VOL - .22)), u = doux(v);
-      const tourne = .16*Math.sin(Math.max(0, t - .8)*2.6)*(1 - e) + 1.3*e*(1 - u) ;
-      const rad = mix(a.r, b.r, u)*(1 + .3*e*(1 - u)*(h + .1)) + (1 - rebond(g))*7;
-      let d = b.a - a.a; d = Math.atan2(Math.sin(d), Math.cos(d));
-      const ang = a.a + d*u + tourne;
-      const cx = C[0] + Math.cos(ang)*rad/ (1 - .2*Math.abs(Math.sin(ang))*0), cy = C[1] + Math.sin(ang)*rad;
-      const c0 = [mix(C[0] + Math.cos(a.a)*a.r, a.c[0], 1), a.c[1]];
-      const libre = borne(e*(1 - u)*1.4 + (1 - g));              /* 1 : goutte libre ; 0 : à sa place */
-      const px = mix(mix(c0[0], b.c[0], u), cx, Math.max(e*(1-u), Math.sin(u*Math.PI)*.8, (1 - g), Math.min(1, Math.abs(tourne)*4)*(1-u)));
-      const py = mix(mix(c0[1], b.c[1], u), cy, Math.max(e*(1-u), Math.sin(u*Math.PI)*.8, (1 - g), Math.min(1, Math.abs(tourne)*4)*(1-u)));
-      const court = 1 - .66*e*(1 - rebond(borne((v - .35)/.65)));
-      const tete = borne(g*1.35);
-      const spin = (h2 - .5)*2.6*e*(1 - u);
-      const c = Math.cos(tourne*(1-u) + spin), s = Math.sin(tourne*(1-u) + spin);
-      const P = a.p.map((p, k) => {
-        const q = b.p[k], qx = mix(p[0] - a.c[0], q[0] - b.c[0], u)*court, qy = mix(p[1] - a.c[1], q[1] - b.c[1], u)*court;
-        return vit([px + (qx*c - qy*s)*tete, py + (qx*s + qy*c)*tete], t, amp*(1 + libre));
-      });
-      /* 2. un renflement court le long du kouglof, comme une pâte qui lève */
-      const onde = 1 + .42*Math.max(0, Math.sin(a.a*2 - t*7))*borne((t - .75)/.3)*(1 - e);
-      const w = mix(a.w, b.w, u)*(onde*(1 - u) + u)*(1 + 1.15*e*(1 - rebond(v)))*(.45 + .55*rebond(g)) + .5*Math.sin(u*Math.PI);
-      ligne(P, w);
-      /* gouttelettes projetées */
-      if (i % 3 === 0) {
-        const vole = borne((t - ne - .02)/.5); if (vole < 1) goutte(px + Math.cos(a.a)*(3 + 12*vole), py + Math.sin(a.a)*(3 + 12*vole), (1 - vole)*2.6);
-        const jet = borne((t - ECLATE - h*.3)/.8); if (jet > 0 && jet < 1) goutte(C[0] + Math.cos(a.a + 1.8*jet)*(a.r + 17*Math.sin(jet*Math.PI)), C[1] + Math.sin(a.a + 1.8*jet)*(a.r + 13*Math.sin(jet*Math.PI)), 2.4*Math.sin(jet*Math.PI));
+    if (t < DESSIN) {
+      /* 1. la plume dessine le kouglof, en prenant son temps */
+      const u = borne((t - .1)/(DESSIN - .25)); let reste = encre*(.35*u + .65*u*u*(3 - 2*u));
+      for (const o of plume) {
+        if (reste <= 0) break;
+        const s = Math.min(o.l, reste), n = Math.max(1, Math.ceil(s/1.1));
+        const P = Array.from({length: n + 1}, (_, k) => vit(point(o.P, o.S, s*k/n), t, amp*.8));
+        ligne(P, o.w*(1 + .25*borne(1 - (reste - o.l)/22)));
+        if (reste < o.l) { const q = P[n]; goutte(q[0], q[1], o.w*.95);
+          for (let k = 1; k <= 3; k++) { const f = (t*2.3 + k/3) % 1, an = angle(q) + .5*f; goutte(q[0] + Math.cos(an)*(2 + 9*f), q[1] + Math.sin(an)*(2 + 9*f), (1 - f)*1.7); } }
+        reste -= o.l;
       }
-    });
+    } else {
+      /* 2. il se tord dans le sens horaire ; 3. puis éclate et se recompose, seulement en anti-horaire */
+      const k0 = doux(borne((t - DESSIN)/(ECLATE - DESSIN)));
+      paires.forEach(({a, b, d, h}, i) => {
+        const w01 = doux(borne((t - ECLATE - h*.15)/(POSE - ECLATE - .15))), envol = Math.sin(w01*Math.PI);
+        const P0 = a.p.map(p => torsion(p, k0)), c0 = P0[4], a0 = angle(c0), r0 = Math.hypot(c0[0]-C[0], c0[1]-C[1]);
+        let elan = d - (a0 - a.a) + (a0 - a.a > Math.PI ? tau : a0 - a.a < -Math.PI ? -tau : 0);
+        if (elan > 0) elan -= tau;
+        const ang = a0 + elan*w01, rad = mix(r0, b.r, w01) + envol*(2 + 9*h);
+        const px = C[0] + Math.cos(ang)*rad, py = C[1] + Math.sin(ang)*rad, court = 1 - .62*envol;
+        const P = P0.map((p, k) => {
+          const q = b.p[k], va = tournerV(p[0]-c0[0], p[1]-c0[1], elan*w01), vb = tournerV(q[0]-b.c[0], q[1]-b.c[1], -elan*(1-w01));
+          return vit([px + mix(va[0], vb[0], w01)*court, py + mix(va[1], vb[1], w01)*court], t, amp*(1 + envol + .6*k0*(1 - w01)));
+        });
+        ligne(P, mix(a.w, b.w, w01)*(1 + .65*envol));
+        if (i % 3 === 0) { const jet = borne((t - ECLATE - h*.3)/.8); if (jet > 0 && jet < 1) goutte(C[0] + Math.cos(a0 - 1.8*jet)*(r0 + 17*Math.sin(jet*Math.PI)), C[1] + Math.sin(a0 - 1.8*jet)*(r0 + 13*Math.sin(jet*Math.PI)), 2.4*Math.sin(jet*Math.PI)); }
+      });
+    }
     /* les autres lettres se tracent pendant que le kouglof se désintègre, et arrivent en même temps que D A et G A */
     autres.forEach((o, i) => {
       const debutL = ECLATE + i/autres.length*.45, f = doux(borne((t - debutL)/(POSE - debutL))); if (f <= 0) return;

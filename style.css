@@ -125,7 +125,7 @@ html:has(dialog[open]){overflow:hidden}
 .detail .croix{position:absolute;top:18px;right:18px;background:var(--pate)}
 [hidden]{display:none!important}
 @media(hover:hover) and (pointer:fine){
- .marque:hover{transform:rotate(-12deg) scale(1.08)}
+
  .liens a:hover{background:var(--pate)}
  .liens a[aria-current]:hover{background:var(--encre)}
  .liens a:hover [data-t],.voir:hover [data-t]{text-shadow:0 -1.4em var(--c),0 0 var(--c)}
@@ -304,3 +304,13 @@ h2.rv,h3.rv,h2 .rv,h3 .rv{filter:none!important}
  .poster.p-duo .gauche,.poster.p-duo .droite{width:56%}.poster.p-duo .gauche{left:34%;top:30%}.poster.p-duo .droite{left:66%;top:70%}
  .poster.p-quatre .q{width:46%}.poster.p-quatre .q1{left:30%;top:27%}.poster.p-quatre .q2{left:70%;top:33%}.poster.p-quatre .q3{left:30%;top:67%}.poster.p-quatre .q4{left:70%;top:73%}
 }
+/* logo : il se désintègre au survol et se reforme quand on le quitte */
+.marque{position:relative;transition:none}
+.marque svg{display:block;overflow:visible}
+.marque .bouts{position:absolute;left:0;top:50%;translate:0 -50%;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity 0s .5s;pointer-events:none}
+.marque .bouts path{stroke-width:var(--e);transform-box:fill-box;transform-origin:center;transition:transform .5s var(--sortie),stroke-width .5s var(--sortie)}
+.marque .entier{transition:opacity 0s .5s}
+.marque:hover .entier,.marque:focus-visible .entier{opacity:0;transition-delay:0s}
+.marque:hover .bouts,.marque:focus-visible .bouts{opacity:1;transition-delay:0s}
+.marque:hover .bouts path,.marque:focus-visible .bouts path{transform:translate(var(--x),var(--y)) scale(.72);stroke-width:calc(var(--e)*1.25px)}
+@media(prefers-reduced-motion:reduce){.marque .bouts path{transition:none}}
