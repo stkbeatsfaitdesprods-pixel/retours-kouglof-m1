@@ -143,32 +143,30 @@ document.addEventListener('click', e => {
 });
 det.addEventListener('click', e => { if (e.target === det || e.target.closest('.croix')) det.close(); });
 
-/* en forçant le défilement : en bas, section suivante ; en haut, section précédente */
-const suivante = document.querySelector('.suivante'), precedente = document.querySelector('.precedente');
+/* en forçant le défilement en bas de page : section suivante. Remonter ne change jamais de page. */
+const suivante = document.querySelector('.suivante');
 const SEUIL = 900;                                     /* en pixels de défilement réel */
 let force = 0, sens = 0, dernier = 0, parti = false, retombe, doigt = null, avantD = 0, baisses = 0, libre = false, coups = 0, vu = 0, anime = 0;
-const bord = d => d > 0 ? innerHeight + scrollY >= document.documentElement.scrollHeight - 24 : scrollY <= 12;
+const bord = d => d > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 24;
 /* la jauge glisse vers sa valeur au lieu de sauter d'un cran à chaque coup */
 const peindre = () => {
   const cible = Math.min(1, force / SEUIL);
   vu += (cible - vu) * (cible > vu ? .4 : .09);
   if (Math.abs(cible - vu) < .002) vu = cible;
   suivante.style.setProperty('--p', sens > 0 ? vu.toFixed(3) : 0);
-  precedente.style.setProperty('--p', sens < 0 ? vu.toFixed(3) : 0);
-  precedente.classList.toggle('la', sens < 0 && vu > .04);
   anime = vu === cible ? 0 : requestAnimationFrame(peindre);
 };
 const jauger = () => { if (!anime) anime = requestAnimationFrame(peindre); };
 const raz = () => { force = 0; jauger(); };
 const pousser = (d, s) => {
+  if (s < 0) { if (force) raz(); return; }
   if (parti || document.querySelector('dialog[open]')) return;
   if (s !== sens) { sens = s; force = 0; }
   force = Math.max(0, force + d * s); jauger();
   clearTimeout(retombe); retombe = setTimeout(raz, 1200);
   if (force >= SEUIL) {
     parti = true;
-    if (s < 0) sessionStorage.setItem('parLeBas', '1');
-    passer(s > 0 ? suivante.href : precedente.href, s, s > 0 ? suivante : null);
+    passer(suivante.href, s, suivante);
     setTimeout(() => { parti = false; raz(); }, 4000);          /* si la page n'a pas changé, on peut réessayer */
   }
 };
@@ -202,12 +200,6 @@ addEventListener('pageshow', e => {
   parti = false; libre = false; coups = 0; vu = 0; raz();
   if (e.persisted) { tous('.voile').forEach(v => v.remove()); sessionStorage.removeItem('voile'); racine.classList.remove('arrive', 'leve', 'bas', 'haut'); devoiler(); }
 });
-/* venu d'en bas : on arrive au pied de la section, pour continuer à remonter */
-if (sessionStorage.getItem('parLeBas')) {
-  sessionStorage.removeItem('parLeBas');
-  const enBas = () => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
-  enBas(); addEventListener('load', enBas);
-}
 /* titres en capitales */
 const majuscules = racine => racine.querySelectorAll('h2,h3').forEach(h => {
   const t = h.textContent.replace(/[^\p{L}]/gu, '');
