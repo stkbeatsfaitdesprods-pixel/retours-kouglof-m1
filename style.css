@@ -78,9 +78,14 @@ dt{font-size:20px;color:var(--croute);margin-bottom:8px}
 .js .voir.vu:active{transform:scale(.97)}
 .debrief{padding-top:0}
 .intertitre{font-family:var(--script);font-weight:400;font-size:clamp(64px,8vw,124px);line-height:1.15;letter-spacing:0;color:var(--croute);margin:104px 0 8px}
-.debrief .intertitre{margin-top:56px}
-.intertitre+ol{margin-top:32px}
-ol+.intertitre{margin-top:176px}
+.debrief .intertitre{margin:0 0 8px}
+/* la ligne sépare les parties : au-dessus de chaque titre, jamais dessous */
+.debrief+.debrief{border-top:1px solid var(--encre);padding-top:56px}
+.debrief:first-child{margin-top:56px}
+.avis{list-style:none;margin-top:40px}
+.avis li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;align-items:baseline;padding:28px 0}
+.avis h3{font-size:clamp(26px,3vw,40px)}
+@media(max-width:860px){.avis li{grid-template-columns:1fr;gap:8px}}
 .debrief .grand{margin-bottom:28px;font-size:clamp(24px,3vw,40px);max-width:26em}
 ol{list-style:none;margin-top:64px;border-top:1px solid var(--encre)}
 ol li{display:grid;grid-template-columns:minmax(60px,.22fr) minmax(0,1fr) minmax(0,1.3fr);gap:24px;align-items:baseline;padding:36px 0;border-bottom:1px solid var(--trait)}
@@ -378,11 +383,8 @@ html.arrive.haut.leve::before{transform:translateY(-101%)}
 .visages .tour{--s:max(calc(100cqw / 1920), calc(100cqh / 1258));position:absolute;width:6em;height:6em;overflow:visible;fill:currentColor;letter-spacing:0;
  left:calc(50cqw + (var(--x) - 960) * var(--s));top:calc(50cqh + (var(--y) - 629) * var(--s));translate:-50% -50%;animation:autour var(--t) linear infinite}
 @keyframes autour{to{rotate:var(--sens)}}
-/* mes conseils : des lettres volets ; ni fondu ni trait, chaque lettre pivote */
-.correction{left:0;right:0;top:90%;translate:0 -50%;text-align:center;color:#171615}
-.correction .ligne{display:inline-block;perspective:14em}
-.correction .ligne.juste{color:#ff2500}
-.correction b{display:inline-block;font-weight:inherit;backface-visibility:hidden;transition:transform .46s cubic-bezier(.45,0,.15,1)}
-.correction b.dessous{transform:rotateX(-90deg)}
-.correction b.dessus{transform:rotateX(90deg)}
+/* mes conseils : la recette autour du titre, chaque étape bouge comme son geste */
+.cuisine{inset:0;color:#171615}
+.cuisine svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:currentColor}
 @media(prefers-reduced-motion:reduce){.colonne>span,.vague>span,.vague i,.visages .tour{animation:none}}
+.debrief h2.intertitre.intertitre{padding-left:0}

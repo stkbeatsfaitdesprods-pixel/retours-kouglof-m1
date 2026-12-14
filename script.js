@@ -251,28 +251,79 @@ new MutationObserver(() => majuscules(document.querySelector('.detail') || docum
   setTimeout(montrer, 2500); addEventListener('resize', poser); addEventListener('pageshow', () => document.fonts.ready.then(poser));
 })();
 
-/* la correction : la mauvaise habitude s'affiche, puis ses lettres pivotent et laissent place au bon conseil */
+/* la recette du kouglof : chaque étape arrive à sa place et bouge comme le geste qu'elle décrit.
+   Rien n'apparaît en fondu : le texte entre par le bout de son chemin et repart par l'autre. */
 (() => {
-  const c = document.querySelector('.correction'); if (!c || calme) return;
-  const lignes = c.dataset.lignes.split('|').map(l => l.split('>')), ligne = c.querySelector('.ligne');
-  const att = ms => new Promise(r => setTimeout(r, ms));
-  const PAS = 26, VOLET = 460;
-  let lettres = [];
-  const poser = async (texte, juste) => {
-    lettres = [...texte].map((l, i) => Object.assign(document.createElement('b'), { textContent: l === ' ' ? '\u00a0' : l, className: 'dessous' }));
-    lettres.forEach((b, i) => b.style.transitionDelay = i * PAS + 'ms');
-    ligne.classList.toggle('juste', juste); ligne.replaceChildren(...lettres);
-    ligne.offsetWidth; lettres.forEach(b => b.className = '');
-    await att(VOLET + PAS * lettres.length);
+  const boite = document.querySelector('.cuisine'); if (!boite) return;
+  const svg = boite.querySelector('svg'), NS = 'http://www.w3.org/2000/svg';
+  const creer = (nom, dans, att = {}) => { const e = dans.appendChild(document.createElementNS(NS, nom)); for (const k in att) e.setAttribute(k, att[k]); return e; };
+  const doux = x => x * x * (3 - 2 * x), borne = x => Math.min(1, Math.max(0, x));
+  const courbe = (n, point) => 'M' + Array.from({ length: n + 1 }, (_, i) => point(i / n).map(v => v.toFixed(1)).join(' ')).join('L');
+  /* 0 -> 1 : arrive vite, s'attarde au milieu, repart */
+  const trajet = (u, debut, pose, fin) => u < .24 ? debut + (pose - debut) * (1 - (1 - u / .24) ** 3)
+    : u < .8 ? pose + (u - .24) / .56 * 14 : pose + 14 + (fin - pose - 14) * ((u - .8) / .2) ** 3;
+
+  const surChemin = (texte, chemin, pose) => {
+    let p, tp, num = surChemin.n = (surChemin.n || 0) + 1;
+    return g => {
+      if (!p) { p = creer('path', g, { id: 'rc' + num, fill: 'none' }); tp = creer('textPath', creer('text', g), { href: '#rc' + num }); tp.textContent = texte; }
+      return (u, W, H, t) => {
+        p.setAttribute('d', chemin(u, W, H, t));
+        const L = p.getTotalLength(), l = tp.getComputedTextLength() || texte.length * 16;
+        tp.setAttribute('startOffset', trajet(u, -l - 4, pose(L, l), L + 4).toFixed(1));
+      };
+    };
   };
-  const oter = async () => { lettres.forEach(b => b.className = 'dessus'); await att(VOLET + PAS * lettres.length); };
-  const tour = async n => {
-    const [faux, juste] = lignes[n];
-    await poser(faux, false); await att(900); await oter();
-    await poser(juste, true); await att(2200); await oter();
-    tour((n + 1) % lignes.length);
+  const ETAPES = [
+    /* la chaleur monte en tremblant */
+    surChemin('Préchauffer le four', (u, W, H, t) => courbe(40, k => [W * .075 + Math.sin(k * 11 - t * 4.5) * W * .014, H * (.9 - .72 * k)]), (L, l) => (L - l) / 2),
+    /* le fouet tourne : le texte s'enroule dans le bol */
+    surChemin('Mélanger les raisins secs', (u, W, H, t) => { const R = Math.min(W * .1, H * .17), cx = W * .865, cy = H * .33;
+      return courbe(90, k => { const a = k * Math.PI * 4.4 + t * 2.2, r = R * (1.15 - .62 * k); return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; }); }, (L, l) => L * .12),
+    /* la pâte lève : la ligne se bombe */
+    surChemin('Laisser lever la pâte', (u, W, H) => { const h = doux(borne((u - .2) / .55)) * H * .11;
+      return courbe(40, k => [W * (.24 + .52 * k), H * .93 - Math.sin(k * Math.PI) * h]); }, (L, l) => (L - l) / 2 - 7),
+    /* les cannelures du moule */
+    surChemin('Beurrer le moule à kouglof', (u, W, H) => courbe(120, k => [W * (.1 + .42 * k), H * .12 - Math.cos(k * Math.PI * 5) * H * .017]), (L, l) => (L - l) / 2 - 7),
+    /* le sucre glace tombe, lettre par lettre, puis file sous la table */
+    g => {
+      const texte = 'Saupoudrer de sucre glace';
+      let lettres;
+      return (u, W, H) => {
+        if (!lettres) lettres = [...texte].map((c, i) => { const e = creer('text', g, { 'text-anchor': 'middle' }); e.textContent = c; return { e, c, h: (i * 7919 % 11) / 11 }; });
+        const corps = parseFloat(getComputedStyle(svg).fontSize), lignes = [['Saupoudrer de', .74], ['sucre glace', .74]];
+        let i = 0;
+        lignes.forEach(([mot, y], n) => {
+          let x = W * .86 - [...mot].reduce((s, _, k) => s + (lettres[i + k].l ||= lettres[i + k].e.getComputedTextLength() || corps * .3), 0) / 2;
+          for (const _ of mot) {
+            const o = lettres[i++], tombe = borne((u - o.h * .16) / .22), part = borne((u - .78 - o.h * .08) / .14);
+            const yy = H * y + n * corps * 1.3 - (1 - tombe * tombe) * H * .95 + part * part * H * .5;
+            o.e.setAttribute('transform', `translate(${(x + o.l / 2).toFixed(1)} ${yy.toFixed(1)}) rotate(${(((1 - tombe) + part) * (o.h - .5) * 160 + (o.h - .5) * 9).toFixed(1)})`);
+            x += o.l;
+          }
+          i++;   /* l'espace entre les deux lignes */
+        });
+      };
+    },
+  ];
+  const DUREE = 5.2, ECART = 3.1;
+  const actifs = new Map();
+  let t0 = null;
+  const image = maintenant => {
+    const W = boite.clientWidth, H = boite.clientHeight, t = calme ? DUREE * .5 : (maintenant - t0) / 1000;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const dernier = Math.floor(t / ECART);
+    for (let n = Math.max(0, dernier - 1); n <= dernier; n++) {
+      const u = (t - n * ECART) / DUREE;
+      if (u > 1) continue;
+      if (!actifs.has(n)) { const g = creer('g', svg); actifs.set(n, { g, maj: ETAPES[n % ETAPES.length](g) }); }
+      actifs.get(n).maj(u, W, H, t);
+    }
+    actifs.forEach((a, n) => { if ((t - n * ECART) > DUREE) { a.g.remove(); actifs.delete(n); } });
+    if (!calme) requestAnimationFrame(image);
   };
-  ligne.textContent = ''; devoile.then(() => tour(0));
+  devoile.then(() => document.fonts.ready).then(() => requestAnimationFrame(m => { t0 = m; image(m); }));
+  window.cuisineA = s => { t0 = performance.now() - s * 1000; };      /* pour vérifier un instant précis */
 })();
 
 /* titres : 12 px entre le bas réel du mot rouge, boucles comprises, et le haut des noms */
@@ -314,6 +365,9 @@ new MutationObserver(() => majuscules(document.querySelector('.detail') || docum
   };
   const suivi = new ResizeObserver(es => requestAnimationFrame(() => es.forEach(e => caler(e.target))));
   const prendre = () => tous('.titre').forEach(t => { suivi.observe(t); caler(t); });
+  /* les grands titres rouges : leur encre commence pile au bord du texte, malgré les boucles de l'écriture */
+  const aligner = () => document.fonts.ready.then(() => tous('.intertitre').forEach(h => { const f = getComputedStyle(h); h.style.marginLeft = -bord(h.textContent, f.fontSize + ' ' + f.fontFamily) + 'px'; }));
+  aligner(); addEventListener('load', aligner); addEventListener('resize', aligner);
   prendre(); document.fonts.ready.then(prendre); addEventListener('resize', prendre);
   new MutationObserver(prendre).observe(document.querySelector('.detail .dedans'), { childList: true });
   addEventListener('click', () => requestAnimationFrame(prendre));
