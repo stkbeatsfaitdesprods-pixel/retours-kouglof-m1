@@ -393,3 +393,4 @@ h2:not(.titre),.avis h3{color:var(--croute)}
 .titre .fond{font-size:min(clamp(96px,11.5vw,174px),calc(100cqw / 4.1))}
 /* une seule taille aussi pour tous les titres de parties, sur toutes les pages */
 main h2:not(.titre),h2.intertitre.intertitre,.finale h2,.brief h2{font-size:clamp(56px,8vw,124px);line-height:.84}
+.finale h2.rv{margin-bottom:clamp(56px,6vw,96px)}
