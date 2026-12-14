@@ -356,7 +356,7 @@ new MutationObserver(() => majuscules(document.querySelector('.detail') || docum
   /* les grands titres rouges : leur encre commence pile au bord du texte, malgré les boucles de l'écriture */
   const aligner = () => document.fonts.ready.then(() => tous('.intertitre').forEach(h => {
     if (!h.querySelector('span')) h.innerHTML = h.textContent.split(' ').map(m => '<span>' + m + '</span>').join(' ');
-    const f = getComputedStyle(h), police = f.fontSize + ' ' + f.fontFamily, mots = [...h.children];
+    const f = getComputedStyle(h), police = f.fontSize + ' ' + f.fontFamily, mots = [...h.querySelectorAll('span')];
     mots.forEach(m => m.style.marginLeft = '0px');
     /* chaque début de ligne est recalé, pas seulement le premier */
     mots.filter((m, i) => !i || m.offsetTop > mots[i - 1].offsetTop + 4).forEach(m => m.style.marginLeft = -bord(m.textContent, police) + 'px');

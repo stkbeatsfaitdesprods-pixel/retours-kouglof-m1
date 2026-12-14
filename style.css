@@ -396,3 +396,5 @@ main h2:not(.titre),h2.intertitre.intertitre,.finale h2,.brief h2{font-size:clam
 .finale h2.rv{margin-bottom:clamp(56px,6vw,96px)}
 /* la consigne respire : loin de l'affiche (ou du carrousel), loin de ce qui suit */
 .brief.sujet.sujet{margin-top:0;margin-bottom:0;padding-top:clamp(128px,13vw,216px);padding-bottom:clamp(88px,9vw,144px)}
+/* page conseils : aucun trait de séparation, l'air suffit */
+.p-conseils section.debrief,.p-conseils .avis li{border:0}
