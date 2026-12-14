@@ -248,14 +248,14 @@ h3:not(.maj){font-size:54px}
 @media(max-width:860px){h2:not(.maj){font-size:clamp(58px,17vw,110px)}h3:not(.maj){font-size:46px}.dedans h3:not(.maj){font-size:54px}.poster h1,.p-tous h1{font-size:30vw;bottom:10%}}
 @media(min-width:861px){.p-tous h1{font-size:clamp(120px,20vw,300px);padding-left:6%}}
 /* production finale : toutes les photos entières, le livre au centre */
-.mur .ph.p,.mur .ph.l{height:auto;padding:0}
-.mur .ph.p{grid-column:span 2;aspect-ratio:4/5}
-.mur .ph.l{grid-column:span 3;aspect-ratio:4/3}
-.mur .ph.p img{object-fit:contain}
-.mur .ph.l img{object-fit:contain}
+.mur .ph.por,.mur .ph.pay{height:auto;padding:0}
+.mur .ph.por{grid-column:span 2;aspect-ratio:4/5}
+.mur .ph.pay{grid-column:span 3;aspect-ratio:4/3}
+.mur .ph.por img{object-fit:contain}
+.mur .ph.pay img{object-fit:contain}
 .mur .ph img{width:100%;height:100%}
 .mur .ph:hover img{transform:none}
-@media(max-width:860px){.mur .ph.p,.mur .ph.l{grid-column:1/-1!important}}
+@media(max-width:860px){.mur .ph.por,.mur .ph.pay{grid-column:1/-1!important}}
 /* rouge en touche sur les affiches grises ; logo ivoire sur les fonds sombres */
 .p-duo .rond-croix,.p-duo .cadre-croix,.p-quatre .mire,.p-conseils .globe,.p-conseils .mire{color:#ff2500;opacity:1}
 .p-duo h1,.p-quatre h1{color:#ff2500}
@@ -269,16 +269,38 @@ h1.pinceau.joue svg.fixe{visibility:hidden}
 .brief .grand{max-width:80%}@media(max-width:860px){.brief .grand{max-width:100%}}
 /* affiches : superposition conservée, contraste par la couleur, images en dither */
 .poster.p-solo{--a:#2b2a28;--b:#f1eee7}
-.poster.p-duo{--a:#e4e0d8;--b:#171615}
-.poster.p-quatre{--a:#2b2a28;--b:#f1eee7;background-image:linear-gradient(#f1eee71a 1px,transparent 1px),linear-gradient(90deg,#f1eee71a 1px,transparent 1px)}
+.poster.p-duo,.poster.p-quatre{--a:#2b2a28;--b:#f1eee7;background-image:linear-gradient(#f1eee71a 1px,transparent 1px),linear-gradient(90deg,#f1eee71a 1px,transparent 1px)}
 .poster .obj{mix-blend-mode:normal!important;filter:none!important}
 .poster.p-solo .globe{color:#ff2500;opacity:.8}
-.poster.p-duo h1{color:#171615}
-.poster.p-quatre h1,.poster.p-tous h1,.poster.p-solo h1{color:#f1eee7}
+.poster.p-duo h1,.poster.p-quatre h1,.poster.p-tous h1,.poster.p-solo h1{color:#f1eee7}
 .poster h1,.p-tous h1{left:0;right:0;width:auto;bottom:auto;top:0;padding:0;line-height:.48!important;text-align:center;white-space:nowrap;font-size:200px}
-.poster h1 .l{display:block;width:max-content;margin:0 auto;white-space:nowrap}
+.poster h1 .lg{display:block;width:max-content;margin:0 auto;white-space:nowrap}
 .poster h1 .base{display:inline-block;width:0;height:0;vertical-align:baseline}
 /* titres centrés ; petits textes dans la linéale, -1 % */
 .poster h1{letter-spacing:0}
-.poster h1 .l{position:relative}
+.poster h1 .lg{position:relative}
 .coin{letter-spacing:-.01em}
+h1.pinceau canvas.scene{position:absolute;display:block;max-width:none;pointer-events:none}
+/* aucun masque sur les titres : ni animation ni découpe, et une boîte plus grande que l'encre */
+.poster .ecrit{animation:none;padding:.7em .7em;margin:-.7em -.7em}
+.js .poster h1{visibility:hidden}.js .poster.pret h1{visibility:visible}
+h2.rv,h3.rv,h2 .rv,h3 .rv{filter:none!important}
+.js h1.pinceau:not(.pret) svg.fixe{visibility:hidden}
+/* tout est centré : images, globes, mires et groupes */
+.poster .mire,.poster .globe,.poster .obj{translate:-50% -50%}
+.poster .mire{color:#ff2500;opacity:1}
+.poster.p-tous .mire{color:#171615}
+.poster.p-solo .globe,.poster.p-conseils .globe{left:50%;right:auto;top:50%;height:86%;width:auto;aspect-ratio:1}
+.poster.p-solo .centre{left:50%;top:50%;height:82%;width:auto}
+.poster.p-conseils .centre{left:50%;top:50%;height:70%;width:auto}
+.poster.p-tous .photo{left:8%;top:17%;width:84%;height:66%;translate:none}
+.poster.p-duo .gauche,.poster.p-duo .droite{right:auto;width:30%;top:50%}
+.poster.p-duo .gauche{left:28%}.poster.p-duo .droite{left:72%}
+.poster.p-quatre .q{right:auto;width:25%}
+.poster.p-quatre .q1{left:18%;top:39%}.poster.p-quatre .q2{left:38%;top:62%}.poster.p-quatre .q3{left:62%;top:38%}.poster.p-quatre .q4{left:82%;top:61%}
+@media(max-width:860px){
+ .poster.p-solo .centre,.poster.p-conseils .centre{height:auto;width:88%;top:50%}
+ .poster.p-solo .globe,.poster.p-conseils .globe{height:auto;width:92%}
+ .poster.p-duo .gauche,.poster.p-duo .droite{width:56%}.poster.p-duo .gauche{left:34%;top:30%}.poster.p-duo .droite{left:66%;top:70%}
+ .poster.p-quatre .q{width:46%}.poster.p-quatre .q1{left:30%;top:27%}.poster.p-quatre .q2{left:70%;top:33%}.poster.p-quatre .q3{left:30%;top:67%}.poster.p-quatre .q4{left:70%;top:73%}
+}

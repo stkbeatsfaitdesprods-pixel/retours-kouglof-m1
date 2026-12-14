@@ -134,7 +134,7 @@ new MutationObserver(() => majuscules(document.querySelector('.detail') || docum
 /* titres des affiches : largeur ajustée à la colonne, centrage sur la hauteur d'x */
 (() => {
   const poser = () => document.querySelectorAll('.poster').forEach(po => {
-    const h = po.querySelector('h1'), lignes = [...h.querySelectorAll('.l')];
+    const h = po.querySelector('h1'), lignes = [...h.querySelectorAll('.lg')];
     const etroit = matchMedia('(max-width:860px)').matches;
     lignes.forEach(l => l.querySelector('.base') || l.append(Object.assign(document.createElement('i'), {className: 'base'})));
     h.style.fontSize = '200px'; h.style.top = '0px';
@@ -144,7 +144,10 @@ new MutationObserver(() => majuscules(document.querySelector('.detail') || docum
     h.style.fontSize = corps + 'px';
     const g = document.createElement('canvas').getContext('2d');
     g.font = corps + 'px ' + getComputedStyle(h).fontFamily;
-    const x = g.measureText('x').actualBoundingBoxAscent;
+    /* vraie hauteur d'x : lue sur des lettres rondes et droites, pas sur le x, qui déborde dans cette écriture */
+    const hx = ['o', 'u', 'n', 'e'].map(c => g.measureText(c).actualBoundingBoxAscent).sort((a, b) => a - b);
+    const x = (hx[1] + hx[2]) / 2;
+    po.dataset.x = x;
     /* centrage sur l'encre réelle de chaque ligne, paraphes compris */
     lignes.forEach(l => {
       const m = g.measureText(l.textContent);
@@ -154,5 +157,7 @@ new MutationObserver(() => majuscules(document.querySelector('.detail') || docum
     const milieu = (base(lignes[0]) - x + base(lignes[lignes.length - 1])) / 2;
     h.style.top = (po.clientHeight * .5 - milieu) + 'px';
   });
-  poser(); document.fonts.ready.then(poser); addEventListener('resize', poser); addEventListener('pageshow', poser);
+  const montrer = () => { poser(); document.querySelectorAll('.poster').forEach(p => p.classList.add('pret')); };
+  Promise.all([document.fonts.load('200px Playground'), document.fonts.load('200px "Pinyon Script"'), document.fonts.ready]).then(montrer, montrer);
+  setTimeout(montrer, 2500); addEventListener('resize', poser); addEventListener('pageshow', () => document.fonts.ready.then(poser));
 })();
