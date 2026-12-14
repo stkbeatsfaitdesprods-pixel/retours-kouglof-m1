@@ -410,3 +410,7 @@ main h2:not(.titre),h2.intertitre.intertitre,.finale h2,.brief h2{font-size:clam
 .liens a[href^="conseils"][aria-current]{background:#ff2500;color:#fff}
 .liens a[href^="conseils"][aria-current] [data-t]{--c:#fff}
 @media(max-width:860px){.liens a:not([href^="conseils"])::after{left:10px;right:10px;bottom:2px}}
+/* liste des conseils : titres et textes en linéale noire, une seule taille */
+.p-conseils .avis li h3,.p-conseils .avis li p{font-size:clamp(17px,1.5vw,22px);line-height:1.5;margin:0;color:var(--encre)}
+.p-conseils .avis li h3{font-family:var(--titre);font-weight:600;letter-spacing:-.01em;padding:0}
+.p-conseils .avis li{align-items:baseline}
